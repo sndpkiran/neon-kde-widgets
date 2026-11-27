@@ -93,6 +93,9 @@
         <entry name="showDiskIoGraph" type="Bool">
             <default>false</default>
         </entry>
+        <entry name="metricOrder" type="String">
+            <default></default>
+        </entry>
         <!-- network speed units: 0 = bytes per second (MiB/s), 1 = bits per second (Mbps) -->
         <entry name="netUnit" type="Int">
             <default>0</default>

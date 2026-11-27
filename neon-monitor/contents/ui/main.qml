@@ -368,26 +368,46 @@ PlasmoidItem {
     // ---------- metric list (shared by all views) ----------
     // Keys of the metrics to show, in display order. Only changes with the settings (or sensor state),
     // so the views don't rebuild on every sensor update.
+    readonly property var defaultOrder: ["cpu", "ram", "swap", "cpuTemp", "gpuUsage", "gpuTemp", "gpuPower",
+                                         "gpuClock", "gpuVram", "netDown", "netUp", "diskRead", "diskWrite", "disk"]
+    readonly property var metricOrder: {
+        const saved = String(Plasmoid.configuration.metricOrder || "").split(",").filter(k => defaultOrder.includes(k));
+        return saved.concat(defaultOrder.filter(k => !saved.includes(k)));
+    }
+    function isShown(key) {
+        return ({ cpu: showCpu, ram: showRam, swap: showSwap, cpuTemp: showTemp, gpuUsage: showGpuUsage,
+                  gpuTemp: showGpuTemp, gpuPower: showGpuPower, gpuClock: showGpuClock, gpuVram: showGpuVram,
+                  netDown: showNetDown, netUp: showNetUp, diskRead: showDiskRead, diskWrite: showDiskWrite,
+                  disk: showDisk })[key];
+    }
     readonly property var metricKeys: {
         const k = [];
-        if (showCpu) k.push("cpu");
-        if (showRam) k.push("ram");
-        if (showSwap) k.push("swap");
-        if (showTemp) k.push("cpuTemp");
-        if (showGpuUsage) k.push("gpuUsage");
-        if (showGpuTemp) k.push("gpuTemp");
-        if (showGpuPower) k.push("gpuPower");
-        if (showGpuClock) k.push("gpuClock");
-        if (showGpuVram) k.push("gpuVram");
-        if (showNetDown) k.push("netDown");
-        if (showNetUp) k.push("netUp");
-        if (showDiskRead) k.push("diskRead");
-        if (showDiskWrite) k.push("diskWrite");
+        for (const key of metricOrder) {
+            if (!isShown(key))
+                continue;
+            if (key === "disk")
+                for (const m of mounts) k.push("disk:" + m);
+            else
+                k.push(key);
+        }
         // One row instead of a column of "--"
-        if (sensorProblem && k.length) k.splice(0, k.length, "offline");
-        if (showDisk)
-            for (const m of mounts) k.push("disk:" + m);
+        if (sensorProblem && k.some(x => !x.startsWith("disk:")))
+            return ["offline"].concat(k.filter(x => x.startsWith("disk:")));
         return k;
+    }
+    readonly property var compactKeys: metricOrder.filter(k =>
+        ["cpu", "ram", "cpuTemp", "gpuTemp", "disk"].includes(k) && isShown(k)
+        && (k === "disk" ? mounts.length > 0 : !sensorProblem))
+    function compactStat(key) {
+        switch (key) {
+        case "cpu": return { label: "CPU", value: pct(cpu), warn: cpu >= cpuWarn, crit: cpu >= cpuCrit };
+        case "ram": return { label: "RAM", value: pct(ram), warn: ram >= ramWarn, crit: ram >= ramCrit };
+        case "cpuTemp": return { label: "TMP", value: degrees(temp), warn: temp >= cpuTempWarn, crit: temp >= cpuTempCrit };
+        case "gpuTemp": return { label: "GPU", value: degrees(gpuTemp), warn: gpuTemp >= gpuTempWarn, crit: gpuTemp >= gpuTempCrit };
+        }
+        // Panel space is tight: only the first mount point
+        const p = diskPercent(diskData[mounts[0]]);
+        return { label: "DSK", value: pct(p), warn: p >= diskWarn, crit: p >= diskCrit };
     }
     // Whether a metric has its history graph turned on (settings only, not live data)
     function hasGraph(key) {
@@ -915,47 +935,17 @@ PlasmoidItem {
                 primary: root.primary; accent: root.accent; warning: root.warning; critical: root.critical
                 fontFamily: root.fontFamily; pixelSize: compact.pixelSize
             }
-            CompactStat {
-                visible: root.showCpu && !root.sensorProblem
-                label: "CPU"; valueText: root.pct(root.cpu)
-                warn: root.cpu >= root.cpuWarn
-                crit: root.cpu >= root.cpuCrit
-                primary: root.primary; accent: root.accent; warning: root.warning; critical: root.critical
-                fontFamily: root.fontFamily; pixelSize: compact.pixelSize
-            }
-            CompactStat {
-                visible: root.showRam && !root.sensorProblem
-                label: "RAM"; valueText: root.pct(root.ram)
-                warn: root.ram >= root.ramWarn
-                crit: root.ram >= root.ramCrit
-                primary: root.primary; accent: root.accent; warning: root.warning; critical: root.critical
-                fontFamily: root.fontFamily; pixelSize: compact.pixelSize
-            }
-            CompactStat {
-                visible: root.showTemp && !root.sensorProblem
-                label: "TMP"; valueText: root.degrees(root.temp)
-                warn: root.temp >= root.cpuTempWarn
-                crit: root.temp >= root.cpuTempCrit
-                primary: root.primary; accent: root.accent; warning: root.warning; critical: root.critical
-                fontFamily: root.fontFamily; pixelSize: compact.pixelSize
-            }
-            CompactStat {
-                visible: root.showGpuTemp && !root.sensorProblem
-                label: "GPU"; valueText: root.degrees(root.gpuTemp)
-                warn: root.gpuTemp >= root.gpuTempWarn
-                crit: root.gpuTemp >= root.gpuTempCrit
-                primary: root.primary; accent: root.accent; warning: root.warning; critical: root.critical
-                fontFamily: root.fontFamily; pixelSize: compact.pixelSize
-            }
-            CompactStat {
-                // Panel space is tight: show only the first mount point
-                visible: root.showDisk && root.mounts.length > 0
-                readonly property real p: root.diskPercent(root.diskData[root.mounts[0]])
-                label: "DSK"; valueText: root.pct(p)
-                warn: p >= root.diskWarn
-                crit: p >= root.diskCrit
-                primary: root.primary; accent: root.accent; warning: root.warning; critical: root.critical
-                fontFamily: root.fontFamily; pixelSize: compact.pixelSize
+            Repeater {
+                model: root.compactKeys
+                CompactStat {
+                    required property string modelData
+                    readonly property var stat: root.compactStat(modelData)
+                    label: stat.label; valueText: stat.value
+                    warn: stat.warn
+                    crit: stat.crit
+                    primary: root.primary; accent: root.accent; warning: root.warning; critical: root.critical
+                    fontFamily: root.fontFamily; pixelSize: compact.pixelSize
+                }
             }
         }
     }

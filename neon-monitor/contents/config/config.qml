@@ -8,6 +8,11 @@ ConfigModel {
         source: "configSensors.qml"
     }
     ConfigCategory {
+        name: i18n("Order")
+        icon: "view-sort"
+        source: "configOrder.qml"
+    }
+    ConfigCategory {
         name: i18n("Appearance")
         icon: "preferences-desktop-color"
         source: "configAppearance.qml"
