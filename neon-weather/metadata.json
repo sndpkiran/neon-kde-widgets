@@ -4,9 +4,16 @@
         "Name": "Neon Weather",
         "Description": "Neon HUD-style weather: current conditions, 24-hour graph and daily forecast (Open-Meteo)",
         "Icon": "weather-few-clouds",
+        "Authors": [
+            {
+                "Name": "sndpkiran"
+            }
+        ],
         "Category": "Environment and Weather",
         "License": "GPL-3.0-or-later",
-        "Version": "1.0",
+        "Version": "1.0.0",
+        "Website": "https://github.com/sndpkiran/neon-kde-widgets",
+        "BugReportUrl": "https://github.com/sndpkiran/neon-kde-widgets/issues",
         "EnabledByDefault": true
     },
     "KPackageStructure": "Plasma/Applet",
