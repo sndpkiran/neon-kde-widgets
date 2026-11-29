@@ -9,6 +9,7 @@ Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines an
 | Widget | What it shows |
 |---|---|
 | **Neon Clock** | Digital clock and date with optional glitch effect |
+| **Neon Calendar** | Month calendar with week numbers, weekends in the accent color and a count of days from today |
 | **Neon Monitor** | CPU, RAM, swap, temperatures, GPU, network, disk activity and storage, with history graphs and alert colors |
 | **Neon Weather** | Current weather, 24-hour graph and daily forecast for a city you choose |
 | **Neon Player** | Now playing from any media player (Spotify, browsers, VLC, mpv…), with album art and playback controls |
@@ -51,7 +52,7 @@ The script also takes arguments:
 | Command | Does |
 |---|---|
 | `./install.sh all` | Install all widgets, or update them if already installed |
-| `./install.sh clock player` | Only these (`clock`, `monitor`, `weather`, `player`) |
+| `./install.sh clock player` | Only these (`clock`, `calendar`, `monitor`, `weather`, `player`) |
 | `./install.sh -r weather` | Uninstall |
 | `./install.sh -l` | Show which are installed |
 | `./install.sh all -s` | Restart the desktop afterwards without asking |
@@ -72,6 +73,7 @@ systemctl --user restart plasma-plasmashell
 | Folder | Plugin ID |
 |---|---|
 | `neon-clock/` | `io.github.sndpkiran.neonclock` |
+| `neon-calendar/` | `io.github.sndpkiran.neoncalendar` |
 | `neon-monitor/` | `io.github.sndpkiran.neonmonitor` |
 | `neon-weather/` | `io.github.sndpkiran.neonweather` |
 | `neon-player/` | `io.github.sndpkiran.neonplayer` |
