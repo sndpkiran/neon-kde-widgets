@@ -1,0 +1,21 @@
+{
+    "KPlugin": {
+        "Id": "io.github.sndpkiran.neoncalendar",
+        "Name": "Neon Calendar",
+        "Description": "Neon HUD-style month calendar: week numbers, weekends and day counts, with glitch effects",
+        "Icon": "view-calendar",
+        "Authors": [
+            {
+                "Name": "sndpkiran"
+            }
+        ],
+        "Category": "Date and Time",
+        "License": "GPL-3.0-or-later",
+        "Version": "1.0.0",
+        "Website": "https://github.com/sndpkiran/neon-kde-widgets",
+        "BugReportUrl": "https://github.com/sndpkiran/neon-kde-widgets/issues",
+        "EnabledByDefault": true
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

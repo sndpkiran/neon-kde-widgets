@@ -6,9 +6,10 @@ set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
 
-WIDGETS=(clock monitor weather player)
+WIDGETS=(clock calendar monitor weather player)
 declare -A DESC=(
     [clock]="Neon Clock: digital clock and date"
+    [calendar]="Neon Calendar: month view with week numbers"
     [monitor]="Neon Monitor: CPU, RAM, temperatures, GPU, network, storage"
     [weather]="Neon Weather: current weather and forecast"
     [player]="Neon Player: now playing and media controls"
