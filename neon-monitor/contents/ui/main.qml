@@ -425,12 +425,18 @@ PlasmoidItem {
     // ---------- metric list (shared by all views) ----------
     // Keys of the metrics to show, in display order. Only changes with the settings (or sensor state),
     // so the views don't rebuild on every sensor update.
-    readonly property var defaultOrder: ["cpu", "cpuClock", "ram", "swap", "cpuTemp", "gpuUsage", "gpuTemp", "gpuPower",
-                                         "gpuClock", "gpuVram", "netDown", "netUp", "diskRead", "diskWrite", "disk"]
-    readonly property var metricOrder: {
-        const saved = String(Plasmoid.configuration.metricOrder || "").split(",").filter(k => defaultOrder.includes(k));
-        return saved.concat(defaultOrder.filter(k => !saved.includes(k)));
+    readonly property var defaultOrder: ["cpu", "cpuClock", "cpuTemp", "ram", "swap", "gpuUsage", "gpuClock", "gpuTemp",
+                                         "gpuPower", "gpuVram", "netDown", "netUp", "diskRead", "diskWrite", "disk"]
+    // Metrics missing from a saved order go after their default neighbor, so new ones join their group
+    function mergeOrder(savedText) {
+        const o = [...new Set(String(savedText || "").split(",").filter(k => defaultOrder.includes(k)))];
+        defaultOrder.forEach((k, i) => {
+            if (!o.includes(k))
+                o.splice(i > 0 ? o.indexOf(defaultOrder[i - 1]) + 1 : 0, 0, k);
+        });
+        return o;
     }
+    readonly property var metricOrder: mergeOrder(Plasmoid.configuration.metricOrder)
     function isShown(key) {
         return ({ cpu: showCpu, cpuClock: showCpuClock, ram: showRam, swap: showSwap, cpuTemp: showTemp, gpuUsage: showGpuUsage,
                   gpuTemp: showGpuTemp, gpuPower: showGpuPower, gpuClock: showGpuClock, gpuVram: showGpuVram,

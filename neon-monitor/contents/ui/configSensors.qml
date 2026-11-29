@@ -216,53 +216,17 @@ KCM.SimpleKCM {
 
         QQC2.CheckBox {
             id: showCpu
-            Kirigami.FormData.label: i18n("Usage:")
-            text: i18n("CPU")
+            Kirigami.FormData.label: i18n("CPU:")
+            text: i18n("Usage")
         }
         QQC2.CheckBox {
             id: showCpuGraph
-            text: i18n("CPU history graph")
+            text: i18n("Usage history graph")
             enabled: showCpu.checked
             leftPadding: Kirigami.Units.gridUnit * 1.5
         }
         QQC2.CheckBox {
-            id: showRam
-            text: i18n("RAM")
-        }
-        QQC2.CheckBox {
-            id: showSwap
-            text: i18n("Swap")
-        }
-        QQC2.CheckBox {
-            id: showDisk
-            text: i18n("Storage space")
-        }
-
-        QQC2.CheckBox {
-            id: showTemp
-            Kirigami.FormData.label: i18n("Temperature:")
-            text: i18n("CPU")
-        }
-        QQC2.CheckBox {
-            id: showCpuTempGraph
-            text: i18n("CPU temperature history graph")
-            enabled: showTemp.checked
-            leftPadding: Kirigami.Units.gridUnit * 1.5
-        }
-        QQC2.CheckBox {
-            id: showGpuTemp
-            text: i18n("GPU")
-        }
-        QQC2.CheckBox {
-            id: showGpuTempGraph
-            text: i18n("GPU temperature history graph")
-            enabled: showGpuTemp.checked
-            leftPadding: Kirigami.Units.gridUnit * 1.5
-        }
-
-        QQC2.CheckBox {
             id: showCpuClock
-            Kirigami.FormData.label: i18n("CPU:")
             text: i18n("Clock speed")
         }
         QQC2.CheckBox {
@@ -270,6 +234,26 @@ KCM.SimpleKCM {
             text: i18n("Clock speed history graph")
             enabled: showCpuClock.checked
             leftPadding: Kirigami.Units.gridUnit * 1.5
+        }
+        QQC2.CheckBox {
+            id: showTemp
+            text: i18n("Temperature")
+        }
+        QQC2.CheckBox {
+            id: showCpuTempGraph
+            text: i18n("Temperature history graph")
+            enabled: showTemp.checked
+            leftPadding: Kirigami.Units.gridUnit * 1.5
+        }
+
+        QQC2.CheckBox {
+            id: showRam
+            Kirigami.FormData.label: i18n("Memory:")
+            text: i18n("RAM")
+        }
+        QQC2.CheckBox {
+            id: showSwap
+            text: i18n("Swap")
         }
 
         QQC2.CheckBox {
@@ -284,16 +268,6 @@ KCM.SimpleKCM {
             leftPadding: Kirigami.Units.gridUnit * 1.5
         }
         QQC2.CheckBox {
-            id: showGpuPower
-            text: i18n("Power draw")
-        }
-        QQC2.CheckBox {
-            id: showGpuPowerGraph
-            text: i18n("Power draw history graph")
-            enabled: showGpuPower.checked
-            leftPadding: Kirigami.Units.gridUnit * 1.5
-        }
-        QQC2.CheckBox {
             id: showGpuClock
             text: i18n("Clock speed")
         }
@@ -301,6 +275,26 @@ KCM.SimpleKCM {
             id: showGpuClockGraph
             text: i18n("Clock speed history graph")
             enabled: showGpuClock.checked
+            leftPadding: Kirigami.Units.gridUnit * 1.5
+        }
+        QQC2.CheckBox {
+            id: showGpuTemp
+            text: i18n("Temperature")
+        }
+        QQC2.CheckBox {
+            id: showGpuTempGraph
+            text: i18n("Temperature history graph")
+            enabled: showGpuTemp.checked
+            leftPadding: Kirigami.Units.gridUnit * 1.5
+        }
+        QQC2.CheckBox {
+            id: showGpuPower
+            text: i18n("Power draw")
+        }
+        QQC2.CheckBox {
+            id: showGpuPowerGraph
+            text: i18n("Power draw history graph")
+            enabled: showGpuPower.checked
             leftPadding: Kirigami.Units.gridUnit * 1.5
         }
         QQC2.CheckBox {
@@ -326,7 +320,7 @@ KCM.SimpleKCM {
 
         QQC2.CheckBox {
             id: showDiskRead
-            Kirigami.FormData.label: i18n("Disk activity:")
+            Kirigami.FormData.label: i18n("Disk:")
             text: i18n("Read speed")
         }
         QQC2.CheckBox {
@@ -335,9 +329,13 @@ KCM.SimpleKCM {
         }
         QQC2.CheckBox {
             id: showDiskIoGraph
-            text: i18n("Disk activity history graphs")
+            text: i18n("Read/write history graphs")
             enabled: showDiskRead.checked || showDiskWrite.checked
             leftPadding: Kirigami.Units.gridUnit * 1.5
+        }
+        QQC2.CheckBox {
+            id: showDisk
+            text: i18n("Space used")
         }
 
         // ---- per-sensor options (only enabled when that sensor is shown) ----
@@ -347,16 +345,16 @@ KCM.SimpleKCM {
         }
 
         QQC2.ComboBox {
-            id: tempSource
-            Kirigami.FormData.label: i18n("Read CPU temp from:")
-            enabled: showTemp.checked
-            model: [i18n("Average of all cores"), i18n("Hottest core")]
-        }
-        QQC2.ComboBox {
             id: cpuClockSource
             Kirigami.FormData.label: i18n("Read CPU clock from:")
             enabled: showCpuClock.checked
             model: [i18n("Average of all cores"), i18n("Fastest core")]
+        }
+        QQC2.ComboBox {
+            id: tempSource
+            Kirigami.FormData.label: i18n("Read CPU temp from:")
+            enabled: showTemp.checked
+            model: [i18n("Average of all cores"), i18n("Hottest core")]
         }
         QQC2.ComboBox {
             id: gpuBox
@@ -435,31 +433,24 @@ KCM.SimpleKCM {
             enabled: showCpu.checked
         }
         LevelPair {
-            id: ramLevels
-            Kirigami.FormData.label: i18n("RAM usage:")
-            enabled: showRam.checked
-        }
-        LevelPair {
-            id: diskLevels
-            Kirigami.FormData.label: i18n("Storage used:")
-            enabled: showDisk.checked
-        }
-        LevelPair {
-            id: vramLevels
-            Kirigami.FormData.label: i18n("GPU VRAM used:")
-            enabled: showGpuVram.checked
-        }
-
-        // Same order as "Show on Widget": usage first, then temperatures
-        Item { implicitHeight: Kirigami.Units.largeSpacing }
-
-        LevelPair {
             id: cpuTempLevels
             Kirigami.FormData.label: i18n("CPU temperature:")
             enabled: showTemp.checked
             minimum: 30
             maximum: 110
             unit: "°C"
+        }
+        Item { implicitHeight: Kirigami.Units.largeSpacing }
+        LevelPair {
+            id: ramLevels
+            Kirigami.FormData.label: i18n("RAM usage:")
+            enabled: showRam.checked
+        }
+        Item { implicitHeight: Kirigami.Units.largeSpacing }
+        LevelPair {
+            id: vramLevels
+            Kirigami.FormData.label: i18n("GPU VRAM used:")
+            enabled: showGpuVram.checked
         }
         LevelPair {
             id: gpuTempLevels
@@ -468,6 +459,12 @@ KCM.SimpleKCM {
             minimum: 30
             maximum: 110
             unit: "°C"
+        }
+        Item { implicitHeight: Kirigami.Units.largeSpacing }
+        LevelPair {
+            id: diskLevels
+            Kirigami.FormData.label: i18n("Storage used:")
+            enabled: showDisk.checked
         }
     }
 }
