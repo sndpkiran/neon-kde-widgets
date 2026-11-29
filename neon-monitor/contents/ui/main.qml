@@ -515,8 +515,8 @@ PlasmoidItem {
             label: "CPU.CLOCK", short: "C.CLK",
             value: isNaN(cpuClock) ? "-- MHz" : Math.round(cpuClock) + " MHz",
             detail: isNaN(cpuClock) ? (cpuClockTimedOut ? "NO CLOCK SENSOR" : "SCANNING…")
-                    : (Plasmoid.configuration.cpuClockSource === 1 ? "FASTEST · " : "AVG · ")
-                      + (isNaN(cpuClockMax) ? "PEAK " + Math.round(cpuClockPeak) : "MAX " + Math.round(cpuClockScale)) + " MHz",
+                    : (Plasmoid.configuration.cpuClockSource === 1 ? "FASTEST // " : "AVG // ")
+                      + (isNaN(cpuClockMax) ? "PEAK " + Math.round(cpuClockPeak) : "MAX " + Math.round(cpuClockScale)),
             fraction: cpuClock / cpuClockScale, warn: false, crit: false,
             graph: graph(cpuClockGraphOn, cpuClockHistory, 0, cpuClockScale, NaN, NaN)
         };
@@ -589,8 +589,8 @@ PlasmoidItem {
             label: "GPU.CLOCK", short: "G.CLK",
             value: isNaN(gpuClock) ? "-- MHz" : Math.round(gpuClock) + " MHz",
             detail: isNaN(gpuClock) ? gpuNoData
-                    : isNaN(gpuClockMax) ? "PEAK " + Math.round(gpuClockPeak) + " MHz"
-                    : "MAX " + Math.round(gpuClockMax) + " MHz",
+                    : isNaN(gpuClockMax) ? "PEAK " + Math.round(gpuClockPeak)
+                    : "MAX " + Math.round(gpuClockMax),
             fraction: gpuClock / gpuClockScale, warn: false, crit: false,
             graph: graph(gpuClockGraphOn, gpuClockHistory, 0, gpuClockScale, NaN, NaN)
         };

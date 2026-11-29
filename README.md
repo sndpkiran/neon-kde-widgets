@@ -1,17 +1,17 @@
 # Neon KDE Widgets
 
-Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines and glitch effects, with colour presets and a translucent Holo style that blends into your wallpaper. Every widget has a settings page to choose what it shows.
+Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines and glitch effects, with color presets and a translucent Holo style that blends into your wallpaper. Every widget has a settings page to choose what it shows.
 
 **Requires KDE Plasma 6.** Plasma 5 is not supported.
 
-![Neon widgets in Panel and Holo styles, several colour presets and sizes, with and without border and header, and in a panel](screenshots/collage.png)
+![Neon widgets in Panel and Holo styles, several color presets and sizes, with and without border and header, and in a panel](screenshots/collage.png)
 
 ## Widgets
 
 | Widget | What it shows |
 |---|---|
 | **Neon Clock** | Digital clock and date with optional glitch effect |
-| **Neon Monitor** | CPU, RAM, swap, temperatures, GPU, network, disk activity and storage, with history graphs and alert colours |
+| **Neon Monitor** | CPU, RAM, swap, temperatures, GPU, network, disk activity and storage, with history graphs and alert colors |
 | **Neon Atmos** | Current weather, 24-hour graph and daily forecast for a city you choose |
 | **Neon Player** | Now playing from any media player (Spotify, browsers, VLC, mpv…), with album art and playback controls |
 

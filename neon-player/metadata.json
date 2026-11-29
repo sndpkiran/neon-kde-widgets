@@ -2,7 +2,7 @@
     "KPlugin": {
         "Id": "io.github.sndpkiran.neonplayer",
         "Name": "Neon Player",
-        "Description": "Neon now-playing HUD for any MPRIS media player",
+        "Description": "Neon HUD-style media player: track, album art, progress and controls for any MPRIS player",
         "Icon": "media-playback-start",
         "Category": "Multimedia",
         "License": "GPL-3.0-or-later",

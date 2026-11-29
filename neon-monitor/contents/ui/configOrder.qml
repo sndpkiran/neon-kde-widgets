@@ -15,7 +15,7 @@ KCM.SimpleKCM {
     readonly property var names: ({
         cpu: i18n("CPU usage"), cpuClock: i18n("CPU clock"), ram: i18n("RAM"), swap: i18n("Swap"), cpuTemp: i18n("CPU temperature"),
         gpuUsage: i18n("GPU usage"), gpuTemp: i18n("GPU temperature"), gpuPower: i18n("GPU power"),
-        gpuClock: i18n("GPU clock"), gpuVram: i18n("GPU VRAM"), netDown: i18n("Download"), netUp: i18n("Upload"),
+        gpuClock: i18n("GPU clock"), gpuVram: i18n("GPU VRAM"), netDown: i18n("Network download"), netUp: i18n("Network upload"),
         diskRead: i18n("Disk read"), diskWrite: i18n("Disk write"), disk: i18n("Disk space")
     })
     property bool saving: false

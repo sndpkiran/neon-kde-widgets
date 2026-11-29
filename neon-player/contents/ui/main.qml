@@ -730,7 +730,7 @@ PlasmoidItem {
             Text {
                 visible: !compact.vertical && root.track !== ""
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 14
-                text: root.artist ? root.track + "  //  " + root.artist : root.track
+                text: root.artist ? root.track + " // " + root.artist : root.track
                 elide: Text.ElideRight
                 font.family: root.fontFamily
                 font.pixelSize: compact.pixelSize
