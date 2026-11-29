@@ -436,405 +436,416 @@ PlasmoidItem {
                 shadowVerticalOffset: 0
             }
 
-            ColumnLayout {
-                id: content
-                visible: !full.tiny
+            // Only the layout on screen is built (month grid or today card)
+            Loader {
                 anchors.fill: parent
-                anchors.leftMargin: full.u * 0.7
-                anchors.rightMargin: full.u * 0.7
-                anchors.topMargin: full.u * 0.4
-                anchors.bottomMargin: full.u * 0.4
-                spacing: full.u * 0.4
+                active: !full.tiny
+                sourceComponent: Component {
+                    ColumnLayout {
+                        id: content
+                        anchors.fill: parent
+                        anchors.leftMargin: full.u * 0.7
+                        anchors.rightMargin: full.u * 0.7
+                        anchors.topMargin: full.u * 0.4
+                        anchors.bottomMargin: full.u * 0.4
+                        spacing: full.u * 0.4
 
-                // ---- header ----
-                RowLayout {
-                    id: headerRow
-                    visible: root.headerEnabled
-                    Layout.fillWidth: true
-                    spacing: full.u * 0.5
-
-                    Rectangle {
-                        Layout.preferredWidth: full.u * 0.45
-                        Layout.preferredHeight: full.u * 0.45
-                        color: root.accent
-                        // dims while another month is shown (click the title to go back)
-                        opacity: root.onTodayMonth ? 1 : 0.25
-                    }
-                    HudLabel {
-                        id: headerTitle
-                        font.family: root.fontFamily
-                        text: "SYS.CALENDAR"
-                        color: root.primary
-                        font.pixelSize: full.textSize(0.85)
-                        font.letterSpacing: full.u * 0.08
-                        opacity: 0.8
-                        Layout.fillWidth: true
-                    }
-                    HudLabel {
-                        // hidden when there isn't room next to the title
-                        visible: headerRow.width >= full.u * 0.45 + headerTitle.implicitWidth + implicitWidth + headerRow.spacing * 2
-                        font.family: root.fontFamily
-                        text: "WK" + root.pad(root.isoWeek(root.today), 2) + " // D" + root.pad(root.dayOfYear(root.today), 3)
-                        font.pixelSize: full.textSize(0.85)
-                        color: root.accent
-                    }
-                }
-
-                // ---- divider ----
-                Item {
-                    visible: root.headerEnabled
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.max(2, full.u * 0.12)
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        height: 1
-                        color: root.withAlpha(root.primary, 0.4)
-                    }
-                    Rectangle {
-                        width: full.u * 3
-                        height: parent.height
-                        color: root.accent
-                    }
-                }
-
-                // ---- month and navigation ----
-                RowLayout {
-                    visible: root.showMonthNav
-                    Layout.fillWidth: true
-                    spacing: full.u * 0.5
-
-                    ArrowButton {
-                        forward: false
-                        tone: root.primary
-                        Layout.preferredWidth: full.textSize(1.0) * 1.6
-                        Layout.preferredHeight: full.textSize(1.0) * 1.6
-                        onClicked: root.shiftMonth(-1)
-                    }
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: full.textSize(1.0) * 1.6
-
-                        // accent ghost, offset while glitching
-                        HudLabel {
-                            anchors.fill: parent
-                            visible: root.glitching
-                            text: titleLabel.text
-                            font: titleLabel.font
-                            fontSizeMode: titleLabel.fontSizeMode
-                            minimumPixelSize: titleLabel.minimumPixelSize
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            color: root.accent
-                            opacity: 0.7
-                            transform: Translate { x: -root.glitchX * full.u * 1.5 }
-                        }
-                        HudLabel {
-                            id: titleLabel
-                            anchors.fill: parent
-                            text: root.monthTitle
-                            font.family: root.fontFamily
-                            font.bold: true
-                            font.pixelSize: full.textSize(1.0)
-                            font.letterSpacing: full.u * 0.05
-                            elide: Text.ElideNone
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: full.minText * 0.8
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            color: titleMouse.containsMouse && !root.onTodayMonth ? root.accent : root.primary
-                            transform: Translate { x: root.glitchX * full.u * 0.5 }
-                        }
-                        // click the title to jump back to the current month
-                        MouseArea {
-                            id: titleMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: root.onTodayMonth && !root.picked ? Qt.ArrowCursor : Qt.PointingHandCursor
-                            onClicked: root.goToday()
-                        }
-                    }
-                    ArrowButton {
-                        forward: true
-                        tone: root.primary
-                        Layout.preferredWidth: full.textSize(1.0) * 1.6
-                        Layout.preferredHeight: full.textSize(1.0) * 1.6
-                        onClicked: root.shiftMonth(1)
-                    }
-                }
-
-                // ---- grid: weekday row + 6 weeks, optional week-number column ----
-                Item {
-                    id: grid
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    opacity: root.glitching ? 0.85 : 1
-                    transform: Translate { x: root.glitchX * full.u }
-
-                    readonly property int cols: root.showWeekNumbers ? 8 : 7
-                    readonly property int lead: root.showWeekNumbers ? 1 : 0
-                    readonly property real cellW: width / cols
-                    readonly property real cellH: height / 7
-                    readonly property real cellText: Math.max(full.minText * 0.8, Math.min(cellH * 0.5, cellW * 0.42))
-
-                    // scroll to change month (one step per wheel notch); off while the month line is hidden
-                    property real wheelAcc: 0
-                    WheelHandler {
-                        enabled: root.showMonthNav
-                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                        onWheel: event => {
-                            grid.wheelAcc += event.angleDelta.y;
-                            while (grid.wheelAcc >= 120) { grid.wheelAcc -= 120; root.shiftMonth(-1); }
-                            while (grid.wheelAcc <= -120) { grid.wheelAcc += 120; root.shiftMonth(1); }
-                        }
-                    }
-
-                    // weekday names
-                    Repeater {
-                        model: 7
-                        HudLabel {
-                            required property int index
-                            readonly property int dow: (root.firstDay + index) % 7
-                            x: (grid.lead + index) * grid.cellW
-                            width: grid.cellW
-                            height: grid.cellH
-                            text: Qt.locale().dayName(dow, Locale.ShortFormat).toUpperCase()
-                            font.family: root.fontFamily
-                            font.pixelSize: grid.cellText * 0.8
-                            font.bold: true
-                            elide: Text.ElideNone
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: full.minText * 0.6
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            color: root.highlightWeekends && root.workDays.indexOf(dow) < 0 ? root.accent : root.primary
-                            opacity: 0.7
-                        }
-                    }
-                    // line under the weekday names
-                    Rectangle {
-                        x: grid.lead * grid.cellW
-                        y: grid.cellH - height
-                        width: grid.cellW * 7
-                        height: 1
-                        color: root.withAlpha(root.primary, 0.3)
-                    }
-
-                    // ISO week numbers
-                    Repeater {
-                        model: root.showWeekNumbers ? 6 : 0
-                        HudLabel {
-                            required property int index
-                            // the week that holds most of the row (its Thursday, for Monday starts)
-                            readonly property date mid: root.dayAt(index * 7 + 3)
-                            y: (index + 1) * grid.cellH
-                            width: grid.cellW
-                            height: grid.cellH
-                            text: root.pad(root.isoWeek(mid), 2)
-                            font.family: root.fontFamily
-                            font.pixelSize: grid.cellText * 0.7
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            color: root.accent
-                            opacity: root.showOtherMonths || mid.getMonth() === root.viewMonth ? 0.55 : 0
-                        }
-                    }
-                    Rectangle {
-                        visible: root.showWeekNumbers
-                        x: grid.cellW - width
-                        y: grid.cellH
-                        width: 1
-                        height: grid.cellH * 6
-                        color: root.withAlpha(root.primary, 0.2)
-                    }
-
-                    // days
-                    Repeater {
-                        model: 42
-                        Item {
-                            id: cell
-                            required property int index
-                            readonly property date day: root.dayAt(index)
-                            readonly property bool inMonth: day.getMonth() === root.viewMonth
-                            readonly property bool isToday: root.sameDay(day, root.today)
-                            readonly property bool isPicked: root.picked !== null && root.sameDay(day, root.picked)
-                            readonly property bool weekend: root.highlightWeekends && root.isWeekend(day)
-
-                            x: (grid.lead + index % 7) * grid.cellW
-                            y: (Math.floor(index / 7) + 1) * grid.cellH
-                            width: grid.cellW
-                            height: grid.cellH
-                            visible: inMonth || root.showOtherMonths
+                        // ---- header ----
+                        RowLayout {
+                            id: headerRow
+                            visible: root.headerEnabled
+                            Layout.fillWidth: true
+                            spacing: full.u * 0.5
 
                             Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: Math.max(1, full.u * 0.1)
-                                color: cell.isToday ? root.withAlpha(root.primary, cell.inMonth ? 0.9 : 0.4)
-                                     : dayMouse.containsMouse ? root.withAlpha(root.primary, 0.15) : "transparent"
-                                border.width: cell.isPicked || dayMouse.containsMouse ? Math.max(1, full.u * 0.08) : 0
-                                border.color: cell.isPicked ? root.accent : root.withAlpha(root.primary, 0.6)
-                            }
-                            // accent tick on today
-                            Rectangle {
-                                visible: cell.isToday
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                anchors.margins: Math.max(1, full.u * 0.1)
-                                width: parent.width * 0.3
-                                height: Math.max(2, full.u * 0.15)
+                                Layout.preferredWidth: full.u * 0.45
+                                Layout.preferredHeight: full.u * 0.45
                                 color: root.accent
+                                // dims while another month is shown (click the title to go back)
+                                opacity: root.onTodayMonth ? 1 : 0.25
                             }
                             HudLabel {
-                                anchors.fill: parent
-                                text: cell.day.getDate()
+                                id: headerTitle
                                 font.family: root.fontFamily
-                                font.pixelSize: grid.cellText
-                                font.bold: cell.isToday || cell.isPicked
-                                elide: Text.ElideNone
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                color: cell.isToday ? root.ink : cell.weekend ? root.accent : root.primary
-                                opacity: cell.inMonth || cell.isToday ? 1 : 0.3
+                                text: "SYS.CALENDAR"
+                                color: root.primary
+                                font.pixelSize: full.textSize(0.85)
+                                font.letterSpacing: full.u * 0.08
+                                opacity: 0.8
+                                Layout.fillWidth: true
                             }
-                            MouseArea {
-                                id: dayMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.pick(cell.day)
+                            HudLabel {
+                                // hidden when there isn't room next to the title
+                                visible: headerRow.width >= full.u * 0.45 + headerTitle.implicitWidth + implicitWidth + headerRow.spacing * 2
+                                font.family: root.fontFamily
+                                text: "WK" + root.pad(root.isoWeek(root.today), 2) + " // D" + root.pad(root.dayOfYear(root.today), 3)
+                                font.pixelSize: full.textSize(0.85)
+                                color: root.accent
                             }
                         }
-                    }
-                }
 
-                // ---- footer: picked day (or today) and its distance from today ----
-                RowLayout {
-                    id: footer
-                    visible: root.showFooter
-                    Layout.fillWidth: true
-                    spacing: full.u * 0.8
+                        // ---- divider ----
+                        Item {
+                            visible: root.headerEnabled
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.max(2, full.u * 0.12)
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width
+                                height: 1
+                                color: root.withAlpha(root.primary, 0.4)
+                            }
+                            Rectangle {
+                                width: full.u * 3
+                                height: parent.height
+                                color: root.accent
+                            }
+                        }
 
-                    HudLabel {
-                        id: footerDate
-                        text: root.dateLine(root.focusDay)
-                        font.family: root.fontFamily
-                        font.pixelSize: full.textSize(0.8)
-                        font.bold: true
-                        color: root.primary
-                        Layout.fillWidth: true
-                        elide: Text.ElideNone
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: full.minText * 0.8
-                    }
-                    HudLabel {
-                        visible: footer.width >= footerDate.implicitWidth + implicitWidth + footer.spacing
-                        text: root.relativeText(root.focusDay)
-                        font.family: root.fontFamily
-                        font.pixelSize: full.textSize(0.75)
-                        color: root.accent
-                        opacity: 0.9
+                        // ---- month and navigation ----
+                        RowLayout {
+                            visible: root.showMonthNav
+                            Layout.fillWidth: true
+                            spacing: full.u * 0.5
+
+                            ArrowButton {
+                                forward: false
+                                tone: root.primary
+                                Layout.preferredWidth: full.textSize(1.0) * 1.6
+                                Layout.preferredHeight: full.textSize(1.0) * 1.6
+                                onClicked: root.shiftMonth(-1)
+                            }
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: full.textSize(1.0) * 1.6
+
+                                // accent ghost, offset while glitching
+                                HudLabel {
+                                    anchors.fill: parent
+                                    visible: root.glitching
+                                    text: titleLabel.text
+                                    font: titleLabel.font
+                                    fontSizeMode: titleLabel.fontSizeMode
+                                    minimumPixelSize: titleLabel.minimumPixelSize
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    color: root.accent
+                                    opacity: 0.7
+                                    transform: Translate { x: -root.glitchX * full.u * 1.5 }
+                                }
+                                HudLabel {
+                                    id: titleLabel
+                                    anchors.fill: parent
+                                    text: root.monthTitle
+                                    font.family: root.fontFamily
+                                    font.bold: true
+                                    font.pixelSize: full.textSize(1.0)
+                                    font.letterSpacing: full.u * 0.05
+                                    elide: Text.ElideNone
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: full.minText * 0.8
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    color: titleMouse.containsMouse && !root.onTodayMonth ? root.accent : root.primary
+                                    transform: Translate { x: root.glitchX * full.u * 0.5 }
+                                }
+                                // click the title to jump back to the current month
+                                MouseArea {
+                                    id: titleMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: root.onTodayMonth && !root.picked ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                    onClicked: root.goToday()
+                                }
+                            }
+                            ArrowButton {
+                                forward: true
+                                tone: root.primary
+                                Layout.preferredWidth: full.textSize(1.0) * 1.6
+                                Layout.preferredHeight: full.textSize(1.0) * 1.6
+                                onClicked: root.shiftMonth(1)
+                            }
+                        }
+
+                        // ---- grid: weekday row + 6 weeks, optional week-number column ----
+                        Item {
+                            id: grid
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            opacity: root.glitching ? 0.85 : 1
+                            transform: Translate { x: root.glitchX * full.u }
+
+                            readonly property int cols: root.showWeekNumbers ? 8 : 7
+                            readonly property int lead: root.showWeekNumbers ? 1 : 0
+                            readonly property real cellW: width / cols
+                            readonly property real cellH: height / 7
+                            readonly property real cellText: Math.max(full.minText * 0.8, Math.min(cellH * 0.5, cellW * 0.42))
+
+                            // scroll to change month (one step per wheel notch); off while the month line is hidden
+                            property real wheelAcc: 0
+                            WheelHandler {
+                                enabled: root.showMonthNav
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                onWheel: event => {
+                                    grid.wheelAcc += event.angleDelta.y;
+                                    while (grid.wheelAcc >= 120) { grid.wheelAcc -= 120; root.shiftMonth(-1); }
+                                    while (grid.wheelAcc <= -120) { grid.wheelAcc += 120; root.shiftMonth(1); }
+                                }
+                            }
+
+                            // weekday names
+                            Repeater {
+                                model: 7
+                                HudLabel {
+                                    required property int index
+                                    readonly property int dow: (root.firstDay + index) % 7
+                                    x: (grid.lead + index) * grid.cellW
+                                    width: grid.cellW
+                                    height: grid.cellH
+                                    text: Qt.locale().dayName(dow, Locale.ShortFormat).toUpperCase()
+                                    font.family: root.fontFamily
+                                    font.pixelSize: grid.cellText * 0.8
+                                    font.bold: true
+                                    elide: Text.ElideNone
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: full.minText * 0.6
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    color: root.highlightWeekends && root.workDays.indexOf(dow) < 0 ? root.accent : root.primary
+                                    opacity: 0.7
+                                }
+                            }
+                            // line under the weekday names
+                            Rectangle {
+                                x: grid.lead * grid.cellW
+                                y: grid.cellH - height
+                                width: grid.cellW * 7
+                                height: 1
+                                color: root.withAlpha(root.primary, 0.3)
+                            }
+
+                            // ISO week numbers
+                            Repeater {
+                                model: root.showWeekNumbers ? 6 : 0
+                                HudLabel {
+                                    required property int index
+                                    // the week that holds most of the row (its Thursday, for Monday starts)
+                                    readonly property date mid: root.dayAt(index * 7 + 3)
+                                    y: (index + 1) * grid.cellH
+                                    width: grid.cellW
+                                    height: grid.cellH
+                                    text: root.pad(root.isoWeek(mid), 2)
+                                    font.family: root.fontFamily
+                                    font.pixelSize: grid.cellText * 0.7
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    color: root.accent
+                                    opacity: root.showOtherMonths || mid.getMonth() === root.viewMonth ? 0.55 : 0
+                                }
+                            }
+                            Rectangle {
+                                visible: root.showWeekNumbers
+                                x: grid.cellW - width
+                                y: grid.cellH
+                                width: 1
+                                height: grid.cellH * 6
+                                color: root.withAlpha(root.primary, 0.2)
+                            }
+
+                            // days
+                            Repeater {
+                                model: 42
+                                Item {
+                                    id: cell
+                                    required property int index
+                                    readonly property date day: root.dayAt(index)
+                                    readonly property bool inMonth: day.getMonth() === root.viewMonth
+                                    readonly property bool isToday: root.sameDay(day, root.today)
+                                    readonly property bool isPicked: root.picked !== null && root.sameDay(day, root.picked)
+                                    readonly property bool weekend: root.highlightWeekends && root.isWeekend(day)
+
+                                    x: (grid.lead + index % 7) * grid.cellW
+                                    y: (Math.floor(index / 7) + 1) * grid.cellH
+                                    width: grid.cellW
+                                    height: grid.cellH
+                                    visible: inMonth || root.showOtherMonths
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: Math.max(1, full.u * 0.1)
+                                        color: cell.isToday ? root.withAlpha(root.primary, cell.inMonth ? 0.9 : 0.4)
+                                             : dayMouse.containsMouse ? root.withAlpha(root.primary, 0.15) : "transparent"
+                                        border.width: cell.isPicked || dayMouse.containsMouse ? Math.max(1, full.u * 0.08) : 0
+                                        border.color: cell.isPicked ? root.accent : root.withAlpha(root.primary, 0.6)
+                                    }
+                                    // accent tick on today
+                                    Rectangle {
+                                        visible: cell.isToday
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: Math.max(1, full.u * 0.1)
+                                        width: parent.width * 0.3
+                                        height: Math.max(2, full.u * 0.15)
+                                        color: root.accent
+                                    }
+                                    HudLabel {
+                                        anchors.fill: parent
+                                        text: cell.day.getDate()
+                                        font.family: root.fontFamily
+                                        font.pixelSize: grid.cellText
+                                        font.bold: cell.isToday || cell.isPicked
+                                        elide: Text.ElideNone
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                        color: cell.isToday ? root.ink : cell.weekend ? root.accent : root.primary
+                                        opacity: cell.inMonth || cell.isToday ? 1 : 0.3
+                                    }
+                                    MouseArea {
+                                        id: dayMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.pick(cell.day)
+                                    }
+                                }
+                            }
+                        }
+
+                        // ---- footer: picked day (or today) and its distance from today ----
+                        RowLayout {
+                            id: footer
+                            visible: root.showFooter
+                            Layout.fillWidth: true
+                            spacing: full.u * 0.8
+
+                            HudLabel {
+                                id: footerDate
+                                text: root.dateLine(root.focusDay)
+                                font.family: root.fontFamily
+                                font.pixelSize: full.textSize(0.8)
+                                font.bold: true
+                                color: root.primary
+                                Layout.fillWidth: true
+                                elide: Text.ElideNone
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: full.minText * 0.8
+                            }
+                            HudLabel {
+                                visible: footer.width >= footerDate.implicitWidth + implicitWidth + footer.spacing
+                                text: root.relativeText(root.focusDay)
+                                font.family: root.fontFamily
+                                font.pixelSize: full.textSize(0.75)
+                                color: root.accent
+                                opacity: 0.9
+                            }
+                        }
                     }
                 }
             }
 
             // ---- tiny: today only. Side by side when wide, stacked when narrow ----
-            GridLayout {
-                id: dayCard
-                visible: full.tiny
+            Loader {
                 anchors.fill: parent
-                anchors.leftMargin: full.u * 0.9
-                anchors.rightMargin: full.u * 0.9
-                anchors.topMargin: full.u * 0.5
-                anchors.bottomMargin: full.u * 0.5
-                readonly property bool side: width / Math.max(1, height) >= 1.6
-                // width left for the text lines; a line that can't fit at a readable size is hidden
-                readonly property real lineRoom: side ? width - height * 1.25 - columnSpacing : width
-                readonly property bool linesShown: weekdayMetrics.advanceWidth <= lineRoom
-                readonly property var lines: [
-                    { text: Qt.locale().standaloneDayName(root.today.getDay(), Locale.LongFormat).toUpperCase(), accent: false, bold: true },
-                    { text: Qt.locale().standaloneMonthName(root.today.getMonth(), Locale.ShortFormat).toUpperCase()
-                            + " // " + root.today.getFullYear(), accent: false, bold: false },
-                    { text: "WK" + root.pad(root.isoWeek(root.today), 2) + " // D" + root.pad(root.dayOfYear(root.today), 3),
-                      accent: true, bold: false }
-                ]
-                TextMetrics {
-                    id: weekdayMetrics
-                    font.family: root.fontFamily
-                    font.bold: true
-                    font.pixelSize: full.minText
-                    text: dayCard.lines[0].text
-                }
-                columns: side && linesShown ? 2 : 1
-                columnSpacing: full.u * 0.8
-                rowSpacing: 0
-
-                Item {
-                    Layout.fillHeight: true
-                    Layout.fillWidth: !dayCard.side || !dayCard.linesShown
-                    Layout.preferredWidth: dayCard.side && dayCard.linesShown ? dayCard.height * 1.25 : -1
-                    Layout.preferredHeight: dayCard.side || !dayCard.linesShown ? -1 : dayCard.height * 0.55
-
-                    HudLabel {
+                active: full.tiny
+                sourceComponent: Component {
+                    GridLayout {
+                        id: dayCard
                         anchors.fill: parent
-                        anchors.leftMargin: -Math.max(1, dayNumber.contentHeight * 0.05)
-                        text: dayNumber.text
-                        font: dayNumber.font
-                        fontSizeMode: Text.Fit
-                        minimumPixelSize: dayNumber.minimumPixelSize
-                        horizontalAlignment: dayNumber.horizontalAlignment
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideNone
-                        color: root.accent
-                        opacity: 0.8
-                    }
-                    HudLabel {
-                        id: dayNumber
-                        anchors.fill: parent
-                        text: root.pad(root.today.getDate(), 2)
-                        font.family: root.fontFamily
-                        font.bold: true
-                        font.pixelSize: 400
-                        fontSizeMode: Text.Fit
-                        minimumPixelSize: 6
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideNone
-                        color: root.primary
-                    }
-                }
+                        anchors.leftMargin: full.u * 0.9
+                        anchors.rightMargin: full.u * 0.9
+                        anchors.topMargin: full.u * 0.5
+                        anchors.bottomMargin: full.u * 0.5
+                        readonly property bool side: width / Math.max(1, height) >= 1.6
+                        // width left for the text lines; a line that can't fit at a readable size is hidden
+                        readonly property real lineRoom: side ? width - height * 1.25 - columnSpacing : width
+                        readonly property bool linesShown: weekdayMetrics.advanceWidth <= lineRoom
+                        readonly property var lines: [
+                            { text: Qt.locale().standaloneDayName(root.today.getDay(), Locale.LongFormat).toUpperCase(), accent: false, bold: true },
+                            { text: Qt.locale().standaloneMonthName(root.today.getMonth(), Locale.ShortFormat).toUpperCase()
+                                    + " // " + root.today.getFullYear(), accent: false, bold: false },
+                            { text: "WK" + root.pad(root.isoWeek(root.today), 2) + " // D" + root.pad(root.dayOfYear(root.today), 3),
+                              accent: true, bold: false }
+                        ]
+                        TextMetrics {
+                            id: weekdayMetrics
+                            font.family: root.fontFamily
+                            font.bold: true
+                            font.pixelSize: full.minText
+                            text: dayCard.lines[0].text
+                        }
+                        columns: side && linesShown ? 2 : 1
+                        columnSpacing: full.u * 0.8
+                        rowSpacing: 0
 
-                ColumnLayout {
-                    visible: dayCard.linesShown
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 0
+                        Item {
+                            Layout.fillHeight: true
+                            Layout.fillWidth: !dayCard.side || !dayCard.linesShown
+                            Layout.preferredWidth: dayCard.side && dayCard.linesShown ? dayCard.height * 1.25 : -1
+                            Layout.preferredHeight: dayCard.side || !dayCard.linesShown ? -1 : dayCard.height * 0.55
 
-                    Repeater {
-                        model: dayCard.lines
-                        HudLabel {
-                            required property var modelData
-                            visible: lineMetrics.advanceWidth <= dayCard.lineRoom
-                            TextMetrics {
-                                id: lineMetrics
-                                font.family: root.fontFamily
-                                font.bold: modelData.bold
-                                font.pixelSize: full.minText
-                                text: modelData.text
+                            HudLabel {
+                                anchors.fill: parent
+                                anchors.leftMargin: -Math.max(1, dayNumber.contentHeight * 0.05)
+                                text: dayNumber.text
+                                font: dayNumber.font
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: dayNumber.minimumPixelSize
+                                horizontalAlignment: dayNumber.horizontalAlignment
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideNone
+                                color: root.accent
+                                opacity: 0.8
                             }
+                            HudLabel {
+                                id: dayNumber
+                                anchors.fill: parent
+                                text: root.pad(root.today.getDate(), 2)
+                                font.family: root.fontFamily
+                                font.bold: true
+                                font.pixelSize: 400
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: 6
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideNone
+                                color: root.primary
+                            }
+                        }
+
+                        ColumnLayout {
+                            visible: dayCard.linesShown
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            text: modelData.text
-                            font.family: root.fontFamily
-                            font.bold: modelData.bold
-                            font.pixelSize: full.u * 1.3
-                            font.letterSpacing: full.u * 0.05
-                            fontSizeMode: Text.Fit
-                            minimumPixelSize: full.minText
-                            elide: Text.ElideNone
-                            horizontalAlignment: dayCard.side ? Text.AlignLeft : Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            color: modelData.accent ? root.accent : root.primary
-                            opacity: modelData.accent ? 0.9 : 1
+                            spacing: 0
+
+                            Repeater {
+                                model: dayCard.lines
+                                HudLabel {
+                                    required property var modelData
+                                    visible: lineMetrics.advanceWidth <= dayCard.lineRoom
+                                    TextMetrics {
+                                        id: lineMetrics
+                                        font.family: root.fontFamily
+                                        font.bold: modelData.bold
+                                        font.pixelSize: full.minText
+                                        text: modelData.text
+                                    }
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    text: modelData.text
+                                    font.family: root.fontFamily
+                                    font.bold: modelData.bold
+                                    font.pixelSize: full.u * 1.3
+                                    font.letterSpacing: full.u * 0.05
+                                    fontSizeMode: Text.Fit
+                                    minimumPixelSize: full.minText
+                                    elide: Text.ElideNone
+                                    horizontalAlignment: dayCard.side ? Text.AlignLeft : Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    color: modelData.accent ? root.accent : root.primary
+                                    opacity: modelData.accent ? 0.9 : 1
+                                }
+                            }
                         }
                     }
                 }
