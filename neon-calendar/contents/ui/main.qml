@@ -102,7 +102,8 @@ PlasmoidItem {
             return;
         viewYear = d.getFullYear();
         viewMonth = d.getMonth();
-        if (glitchOnChange) {
+        // no glitch while the month line is hidden: nothing there shows the month changing
+        if (glitchOnChange && showMonthNav) {
             glitchFrames = 5;
             glitchBurst.restart();
         }

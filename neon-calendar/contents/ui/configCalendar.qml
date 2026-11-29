@@ -93,6 +93,7 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: glitchOnChange
             Kirigami.FormData.label: i18n("Effects:")
+            enabled: showMonthNav.checked     // only plays while the month line is shown
             text: i18n("Glitch when the month changes")
         }
 
