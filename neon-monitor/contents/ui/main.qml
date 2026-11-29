@@ -726,9 +726,20 @@ PlasmoidItem {
         property color tone: "cyan"
         property color primary: "cyan"
         property int style: 0
-        readonly property real gap: Math.max(1, u * 0.14)
-        readonly property int count: Math.max(8, Math.floor((width + gap) / (u * 0.6 + gap)))
-        readonly property real segW: (width - gap * (count - 1)) / count
+        // Whole-pixel gaps and segments, so every gap renders the same width
+        readonly property int gap: Math.max(1, Math.round(u * 0.14))
+        readonly property int pxW: Math.floor(width)
+        readonly property int count: {
+            const target = Math.max(8, Math.floor((pxW + gap) / (u * 0.6 + gap)));
+            let best = target, bestLeft = Infinity;
+            for (let c = Math.max(8, target - 2); c <= target + 2; ++c) {
+                const left = (pxW - gap * (c - 1)) % c;   // pixels that don't divide evenly
+                if (left < bestLeft) { best = c; bestLeft = left; }
+            }
+            return best;
+        }
+        readonly property int segSpace: Math.max(0, pxW - gap * (count - 1))
+        function segX(i) { return i * gap + Math.floor(i * segSpace / count); }
         readonly property int lit: isNaN(fraction) ? 0
                                    : Math.round(Math.max(0, Math.min(1, fraction)) * count)
         readonly property real fillW: isNaN(fraction) ? 0 : Math.round(width * Math.max(0, Math.min(1, fraction)))
@@ -740,8 +751,8 @@ PlasmoidItem {
             model: bar.style === 0 ? bar.count : 0
             Rectangle {
                 required property int index
-                x: index * (bar.segW + bar.gap)
-                width: bar.segW
+                x: bar.segX(index)
+                width: bar.segX(index + 1) - x - bar.gap
                 height: bar.height
                 color: index >= bar.lit ? bar.track
                        : index === bar.lit - 1 ? bar.tip : bar.tone
