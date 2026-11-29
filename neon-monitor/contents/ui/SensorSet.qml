@@ -17,10 +17,16 @@ QtObject {
         enabled: set.host.showCpu
         updateRateLimit: set.host.updateInterval
     }
-    readonly property QtObject cpuFreqSensor: Sensors.Sensor {
-        sensorId: "cpu/all/averageFrequency"
-        enabled: set.host.showCpu
+    readonly property QtObject cpuClockSensor: Sensors.Sensor {
+        sensorId: set.host.cpuClockSensorId
+        enabled: set.host.showCpuClock
         updateRateLimit: set.host.updateInterval
+    }
+    // Only read for its reported maximum (the combined sensors don't report one)
+    readonly property QtObject cpuClockRefSensor: Sensors.Sensor {
+        sensorId: "cpu/cpu0/frequency"
+        enabled: set.host.showCpuClock
+        updateRateLimit: 60000
     }
     readonly property QtObject ramSensor: Sensors.Sensor {
         sensorId: "memory/physical/usedPercent"
