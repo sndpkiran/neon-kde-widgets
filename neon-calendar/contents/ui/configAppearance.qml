@@ -15,13 +15,14 @@ KCM.SimpleKCM {
     property alias cfg_accentColor: accentColor.color
     property alias cfg_backgroundOpacity: backgroundOpacity.value
     property alias cfg_glow: glow.checked
+    property alias cfg_glowStrength: glowStrength.value
     property alias cfg_scanlines: scanlines.checked
     property alias cfg_scanSweep: scanSweep.checked
     property string cfg_fontFamily
 
     // ---- reset to defaults ----
     // Plasma passes each setting's default value to the page as cfg_<name>Default.
-    readonly property var settingKeys: ["style", "showBorder", "showHeader", "primaryColor", "accentColor", "backgroundOpacity", "glow", "scanlines", "scanSweep", "fontFamily"]
+    readonly property var settingKeys: ["style", "showBorder", "showHeader", "primaryColor", "accentColor", "backgroundOpacity", "glow", "glowStrength", "scanlines", "scanSweep", "fontFamily"]
     property var cfg_styleDefault
     property var cfg_showBorderDefault
     property var cfg_showHeaderDefault
@@ -29,6 +30,7 @@ KCM.SimpleKCM {
     property var cfg_accentColorDefault
     property var cfg_backgroundOpacityDefault
     property var cfg_glowDefault
+    property var cfg_glowStrengthDefault
     property var cfg_scanlinesDefault
     property var cfg_scanSweepDefault
     property var cfg_fontFamilyDefault
@@ -145,6 +147,21 @@ KCM.SimpleKCM {
             id: glow
             Kirigami.FormData.label: i18n("Effects:")
             text: i18n("Neon glow")
+        }
+        RowLayout {
+            Kirigami.FormData.label: i18n("Glow strength:")
+            enabled: glow.checked
+            QQC2.Slider {
+                id: glowStrength
+                from: 0
+                to: 100
+                stepSize: 5
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 10
+            }
+            QQC2.Label {
+                text: i18n("%1%", Math.round(glowStrength.value))
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 2
+            }
         }
         QQC2.CheckBox {
             id: scanlines
