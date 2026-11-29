@@ -30,7 +30,7 @@
         </entry>
 
         <!-- what to show -->
-        <!-- city name above the temperature (the header then just says ATMOS) -->
+        <!-- city name above the temperature -->
         <entry name="showCity" type="Bool">
             <default>true</default>
         </entry>

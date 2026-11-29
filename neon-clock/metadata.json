@@ -2,7 +2,7 @@
     "KPlugin": {
         "Id": "io.github.sndpkiran.neonclock",
         "Name": "Neon Clock",
-        "Description": "Neon HUD-style digital clock with glitch effects",
+        "Description": "Neon HUD-style digital clock: time, date and week number, with glitch effects",
         "Icon": "preferences-system-time",
         "Category": "Date and Time",
         "License": "GPL-3.0-or-later",

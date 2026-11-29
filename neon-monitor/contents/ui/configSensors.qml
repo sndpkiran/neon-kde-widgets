@@ -352,7 +352,7 @@ KCM.SimpleKCM {
         }
         QQC2.ComboBox {
             id: tempSource
-            Kirigami.FormData.label: i18n("Read CPU temp from:")
+            Kirigami.FormData.label: i18n("Read CPU temperature from:")
             enabled: showTemp.checked
             model: [i18n("Average of all cores"), i18n("Hottest core")]
         }
@@ -449,7 +449,7 @@ KCM.SimpleKCM {
         Item { implicitHeight: Kirigami.Units.largeSpacing }
         LevelPair {
             id: vramLevels
-            Kirigami.FormData.label: i18n("GPU VRAM used:")
+            Kirigami.FormData.label: i18n("VRAM usage:")
             enabled: showGpuVram.checked
         }
         LevelPair {
@@ -463,7 +463,7 @@ KCM.SimpleKCM {
         Item { implicitHeight: Kirigami.Units.largeSpacing }
         LevelPair {
             id: diskLevels
-            Kirigami.FormData.label: i18n("Storage used:")
+            Kirigami.FormData.label: i18n("Disk space used:")
             enabled: showDisk.checked
         }
     }

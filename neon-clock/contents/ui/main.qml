@@ -44,7 +44,7 @@ PlasmoidItem {
     readonly property string meridiem: now.getHours() < 12 ? "AM" : "PM"
     readonly property string dateText: Qt.formatDate(now, "ddd").toUpperCase()
                                        + " // " + Qt.formatDate(now, "dd.MMM.yyyy").toUpperCase()
-    readonly property string calendarText: "WK" + pad(isoWeek(now), 2) + " · D" + pad(dayOfYear(now), 3)
+    readonly property string calendarText: "WK" + pad(isoWeek(now), 2) + " // D" + pad(dayOfYear(now), 3)
     readonly property string hexStamp: "0x" + Math.floor(now.getTime() / 1000).toString(16).toUpperCase()
 
     // ---------- glitch state ----------

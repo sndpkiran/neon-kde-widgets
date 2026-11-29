@@ -1,19 +1,29 @@
 # Neon KDE Widgets
 
-Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines and glitch effects, with colour presets and a translucent Holo style that blends into your wallpaper. Every widget has a settings page to choose what it shows.
+Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines and glitch effects, with color presets and a translucent Holo style that blends into your wallpaper. Every widget has a settings page to choose what it shows.
 
 **Requires KDE Plasma 6.** Plasma 5 is not supported.
-
-![Neon widgets in Panel and Holo styles, several colour presets and sizes, with and without border and header, and in a panel](screenshots/collage.png)
 
 ## Widgets
 
 | Widget | What it shows |
 |---|---|
 | **Neon Clock** | Digital clock and date with optional glitch effect |
-| **Neon Monitor** | CPU, RAM, swap, temperatures, GPU, network, disk activity and storage, with history graphs and alert colours |
-| **Neon Atmos** | Current weather, 24-hour graph and daily forecast for a city you choose |
+| **Neon Monitor** | CPU, RAM, swap, temperatures, GPU, network, disk activity and storage, with history graphs and alert colors |
+| **Neon Weather** | Current weather, 24-hour graph and daily forecast for a city you choose |
 | **Neon Player** | Now playing from any media player (Spotify, browsers, VLC, mpv…), with album art and playback controls |
+
+## Screenshots
+
+![Neon Clock in Panel and Holo styles with several color presets, with glow, without seconds, and without border or header](screenshots/clock.png)
+
+![Neon Monitor in Panel and Holo styles: default view with graphs, two columns, GPU rows, and the compact dense and tiny views](screenshots/monitor.png)
+
+![Neon Weather showing London weather: full view with graph and forecast, wide layout, small view, and without border or header](screenshots/weather.png)
+
+![Neon Player in Panel and Holo styles with segmented, solid, gradient and thin-line bars, wide and small layouts, and neon-tinted album art](screenshots/player.png)
+
+Monitor screenshots use sample data.
 
 ## Installation
 
@@ -41,8 +51,8 @@ The script also takes arguments:
 | Command | Does |
 |---|---|
 | `./install.sh all` | Install all widgets, or update them if already installed |
-| `./install.sh clock player` | Only these (`clock`, `monitor`, `atmos`, `player`) |
-| `./install.sh -r atmos` | Uninstall |
+| `./install.sh clock player` | Only these (`clock`, `monitor`, `weather`, `player`) |
+| `./install.sh -r weather` | Uninstall |
 | `./install.sh -l` | Show which are installed |
 | `./install.sh all -s` | Restart the desktop afterwards without asking |
 
@@ -63,7 +73,7 @@ systemctl --user restart plasma-plasmashell
 |---|---|
 | `neon-clock/` | `io.github.sndpkiran.neonclock` |
 | `neon-monitor/` | `io.github.sndpkiran.neonmonitor` |
-| `neon-atmos/` | `io.github.sndpkiran.neonatmos` |
+| `neon-weather/` | `io.github.sndpkiran.neonweather` |
 | `neon-player/` | `io.github.sndpkiran.neonplayer` |
 
 ## Troubleshooting
@@ -78,7 +88,7 @@ Your open apps aren't affected. On systems without systemd, use `kquitapp6 plasm
 
 ## Privacy and notes
 
-- **Neon Atmos** gets weather from [Open-Meteo](https://open-meteo.com/). It sends the chosen location's coordinates, rounded to about 1 km, on every refresh, and the city name when you search for one in its settings. Nothing is sent until a location is set.
+- **Neon Weather** gets weather from [Open-Meteo](https://open-meteo.com/). It sends the chosen location's coordinates, rounded to about 1 km, on every refresh, and the city name when you search for one in its settings. Nothing is sent until a location is set.
 - **Neon Player** uses Plasma's own media player module (`org.kde.plasma.private.mpris`). It's a private API, so a major Plasma update could break it.
 - **Neon Monitor** reads sensors from ksystemstats and storage from `df`. Available sensors depend on your hardware; missing ones show a message such as `NO GPU SENSOR` instead of a reading. It needs the `ksystemstats` service (and its `libksysguard` library), which very minimal Plasma installs can leave out: if the widget says `SENSORS OFFLINE`, install `ksystemstats` with your package manager and log out and back in. Storage keeps working either way.
 

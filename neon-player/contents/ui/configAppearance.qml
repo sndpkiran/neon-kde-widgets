@@ -66,7 +66,7 @@ KCM.SimpleKCM {
         { name: i18n("Chrome (white / cyan)"),       primary: "#e8f1ff", accent: "#00f0ff" },
         { name: i18n("Synthwave (pink / blue)"),     primary: "#ff71ce", accent: "#01cdfe" },
         { name: i18n("Toxic (green / yellow)"),      primary: "#39ff14", accent: "#fcee0a" },
-        { name: i18n("Amber terminal"),              primary: "#ffb000", accent: "#ff3c00" },
+        { name: i18n("Ember (amber / orange)"),      primary: "#ffb000", accent: "#ff3c00" },
         { name: i18n("Redline (red / cyan)"),        primary: "#ff003c", accent: "#00f0ff" }
     ]
 

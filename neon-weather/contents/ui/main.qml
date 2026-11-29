@@ -46,8 +46,8 @@ PlasmoidItem {
 
     // ---------- weather data (Open-Meteo) ----------
     readonly property var windUnits: [
-        { api: "kmh", label: "KM/H" }, { api: "ms", label: "M/S" },
-        { api: "mph", label: "MPH" },  { api: "kn", label: "KN" }
+        { api: "kmh", label: "km/h" }, { api: "ms", label: "m/s" },
+        { api: "mph", label: "mph" },  { api: "kn", label: "kn" }
     ]
 
     // Coordinates are rounded to 2 decimals (about 1 km) before they're sent.
@@ -701,7 +701,7 @@ PlasmoidItem {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "ATMOS"
+                                text: "WX.LINK"
                                 elide: Text.ElideRight
                                 font.family: root.fontFamily
                                 font.pixelSize: full.textSize(0.85)
@@ -880,7 +880,7 @@ PlasmoidItem {
                     }
                     Readout {
                         Layout.fillWidth: true; Layout.preferredWidth: full.tier === "wide" ? -1 : 1
-                        label: "PRESS"; value: root.cur ? Math.round(root.cur.surface_pressure) + " HPA" : "--"
+                        label: "PRESS"; value: root.cur ? Math.round(root.cur.surface_pressure) + " hPa" : "--"
                         primary: root.primary; fontFamily: root.fontFamily; pixelSize: full.textSize(0.7)
                     }
                     Readout {

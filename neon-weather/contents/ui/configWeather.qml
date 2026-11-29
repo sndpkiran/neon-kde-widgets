@@ -226,7 +226,7 @@ KCM.SimpleKCM {
 
         QQC2.SpinBox {
             id: refreshMinutes
-            Kirigami.FormData.label: i18n("Refresh every (min):")
+            Kirigami.FormData.label: i18n("Update every (min):")
             from: 10
             to: 180
             stepSize: 5
