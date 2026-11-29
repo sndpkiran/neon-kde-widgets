@@ -18,13 +18,13 @@ Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines an
 
 ![Neon Clock in Panel and Holo styles with several color presets, with glow, without seconds, and without border or header](screenshots/clock.png)
 
+![Neon Calendar in Panel and Holo styles with several color presets: month view with week numbers, Monday start, without week numbers, and the today-only card side by side and stacked](screenshots/calendar.png)
+
 ![Neon Monitor in Panel and Holo styles: default view with graphs, two columns, GPU rows, and the compact dense and tiny views](screenshots/monitor.png)
 
 ![Neon Weather showing London weather: full view with graph and forecast, wide layout, small view, and without border or header](screenshots/weather.png)
 
 ![Neon Player in Panel and Holo styles with segmented, solid, gradient and thin-line bars, wide and small layouts, and neon-tinted album art](screenshots/player.png)
-
-Monitor screenshots use sample data.
 
 ## Installation
 
