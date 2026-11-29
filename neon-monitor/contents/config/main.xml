@@ -26,6 +26,18 @@
             <min>0</min>
             <max>1</max>
         </entry>
+        <entry name="showCpuClock" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="showCpuClockGraph" type="Bool">
+            <default>false</default>
+        </entry>
+        <!-- 0 = average across cores, 1 = fastest core -->
+        <entry name="cpuClockSource" type="Int">
+            <default>0</default>
+            <min>0</min>
+            <max>1</max>
+        </entry>
         <entry name="showGpuTemp" type="Bool">
             <default>false</default>
         </entry>

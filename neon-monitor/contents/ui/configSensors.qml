@@ -9,6 +9,9 @@ KCM.SimpleKCM {
 
     property alias cfg_showCpu: showCpu.checked
     property alias cfg_showCpuGraph: showCpuGraph.checked
+    property alias cfg_showCpuClock: showCpuClock.checked
+    property alias cfg_showCpuClockGraph: showCpuClockGraph.checked
+    property alias cfg_cpuClockSource: cpuClockSource.currentIndex
     property alias cfg_showRam: showRam.checked
     property alias cfg_showTemp: showTemp.checked
     property alias cfg_tempSource: tempSource.currentIndex
@@ -50,9 +53,12 @@ KCM.SimpleKCM {
 
     // ---- reset to defaults ----
     // Plasma passes each setting's default value to the page as cfg_<name>Default.
-    readonly property var settingKeys: ["showCpu", "showCpuGraph", "showRam", "showTemp", "tempSource", "showGpuTemp", "gpuIndex", "showDisk", "mountPoints", "updateInterval", "cpuWarn", "cpuCrit", "ramWarn", "ramCrit", "diskWarn", "diskCrit", "cpuTempWarn", "cpuTempCrit", "gpuTempWarn", "gpuTempCrit", "showGpuPower", "showGpuClock", "showGpuVram", "gpuPowerScale", "vramWarn", "vramCrit", "showCpuTempGraph", "showGpuTempGraph", "showGpuPowerGraph", "showGpuClockGraph", "showGpuUsage", "showGpuUsageGraph", "showNetDown", "showNetUp", "showNetGraph", "netUnit", "showSwap", "showDiskRead", "showDiskWrite", "showDiskIoGraph"]
+    readonly property var settingKeys: ["showCpu", "showCpuGraph", "showRam", "showTemp", "tempSource", "showGpuTemp", "gpuIndex", "showDisk", "mountPoints", "updateInterval", "cpuWarn", "cpuCrit", "ramWarn", "ramCrit", "diskWarn", "diskCrit", "cpuTempWarn", "cpuTempCrit", "gpuTempWarn", "gpuTempCrit", "showGpuPower", "showGpuClock", "showGpuVram", "gpuPowerScale", "vramWarn", "vramCrit", "showCpuTempGraph", "showGpuTempGraph", "showGpuPowerGraph", "showGpuClockGraph", "showGpuUsage", "showGpuUsageGraph", "showNetDown", "showNetUp", "showNetGraph", "netUnit", "showSwap", "showDiskRead", "showDiskWrite", "showDiskIoGraph", "showCpuClock", "showCpuClockGraph", "cpuClockSource"]
     property var cfg_showCpuDefault
     property var cfg_showCpuGraphDefault
+    property var cfg_showCpuClockDefault
+    property var cfg_showCpuClockGraphDefault
+    property var cfg_cpuClockSourceDefault
     property var cfg_showRamDefault
     property var cfg_showTempDefault
     property var cfg_tempSourceDefault
@@ -186,7 +192,7 @@ KCM.SimpleKCM {
         });
     }
 
-    readonly property bool nothingSelected: !showCpu.checked && !showRam.checked && !showTemp.checked
+    readonly property bool nothingSelected: !showCpu.checked && !showCpuClock.checked && !showRam.checked && !showTemp.checked
                                             && !showGpuTemp.checked && !showDisk.checked
                                             && !showGpuPower.checked && !showGpuClock.checked && !showGpuVram.checked
                                             && !showGpuUsage.checked && !showNetDown.checked && !showNetUp.checked
@@ -251,6 +257,18 @@ KCM.SimpleKCM {
             id: showGpuTempGraph
             text: i18n("GPU temperature history graph")
             enabled: showGpuTemp.checked
+            leftPadding: Kirigami.Units.gridUnit * 1.5
+        }
+
+        QQC2.CheckBox {
+            id: showCpuClock
+            Kirigami.FormData.label: i18n("CPU:")
+            text: i18n("Clock speed")
+        }
+        QQC2.CheckBox {
+            id: showCpuClockGraph
+            text: i18n("Clock speed history graph")
+            enabled: showCpuClock.checked
             leftPadding: Kirigami.Units.gridUnit * 1.5
         }
 
@@ -333,6 +351,12 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Read CPU temp from:")
             enabled: showTemp.checked
             model: [i18n("Average of all cores"), i18n("Hottest core")]
+        }
+        QQC2.ComboBox {
+            id: cpuClockSource
+            Kirigami.FormData.label: i18n("Read CPU clock from:")
+            enabled: showCpuClock.checked
+            model: [i18n("Average of all cores"), i18n("Fastest core")]
         }
         QQC2.ComboBox {
             id: gpuBox

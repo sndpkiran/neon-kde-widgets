@@ -15,6 +15,11 @@ PlasmoidItem {
     readonly property bool showCpuGraph: Plasmoid.configuration.showCpuGraph
     // History graphs are only drawn (and sampled) when their metric is shown too
     readonly property bool cpuGraphOn: showCpu && showCpuGraph
+    readonly property bool showCpuClock: Plasmoid.configuration.showCpuClock
+    readonly property bool cpuClockGraphOn: showCpuClock && Plasmoid.configuration.showCpuClockGraph
+    readonly property string cpuClockSensorId: Plasmoid.configuration.cpuClockSource === 1
+                                               ? "cpu/all/maximumFrequency"
+                                               : "cpu/all/averageFrequency"
     readonly property bool cpuTempGraphOn: showTemp && Plasmoid.configuration.showCpuTempGraph
     readonly property bool gpuTempGraphOn: showGpuTemp && Plasmoid.configuration.showGpuTempGraph
     readonly property bool gpuPowerGraphOn: showGpuPower && Plasmoid.configuration.showGpuPowerGraph
@@ -143,10 +148,31 @@ PlasmoidItem {
     }
     onTempSensorIdChanged: { cpuTempTimedOut = false; cpuTempTimeout.restart(); }
 
+    // Same for CPU clock: VMs and some ARM boards have no frequency sensor.
+    property bool cpuClockTimedOut: false
+    Timer {
+        id: cpuClockTimeout
+        interval: 5000
+        running: root.showCpuClock
+        onTriggered: root.cpuClockTimedOut = isNaN(root.cpuClock)
+    }
+    onCpuClockSensorIdChanged: {
+        cpuClockTimedOut = false;
+        cpuClockPeak = 0;
+        cpuClockTimeout.restart();
+    }
+
     readonly property real cpu: num(sensors?.cpuSensor)
     readonly property real ram: num(sensors?.ramSensor)
     readonly property real temp: tempNum(sensors?.tempSensor)
     readonly property real gpuTemp: tempNum(sensors?.gpuTempSensor)
+    readonly property real cpuClock: tempNum(sensors?.cpuClockSensor)       // MHz; 0 = no reading
+    readonly property real cpuClockMax: sensors?.cpuClockRefSensor?.maximum > 0 ? sensors?.cpuClockRefSensor?.maximum : NaN
+    property real cpuClockPeak: 0
+    onCpuClockChanged: if (cpuClock > cpuClockPeak) cpuClockPeak = cpuClock
+    // Core 0's max can be below other cores' (hybrid CPUs), so never scale below the peak seen
+    readonly property real cpuClockScale: Math.max(isNaN(cpuClockMax) ? 0 : cpuClockMax,
+                                                   Math.ceil(cpuClockPeak / 100) * 100, 100)
     readonly property real gpuPower: gpuNum(sensors?.gpuPowerSensor)        // W
     readonly property real gpuClock: gpuNum(sensors?.gpuClockSensor)        // MHz
     readonly property real gpuClockMax: sensors?.gpuClockSensor?.maximum > 0 ? sensors?.gpuClockSensor?.maximum : NaN
@@ -202,6 +228,35 @@ PlasmoidItem {
                                           .replace(/^(GeForce|Radeon)\s+/i, "")
                                           .toUpperCase()
 
+    // ---------- CPU model ----------
+    // ksystemstats has no CPU model sensor. lscpu also names ARM cores; sysctl covers BSD.
+    readonly property string cpuNameCommand: "LC_ALL=C lscpu 2>/dev/null | sed -n 's/^Model name: *//p' | head -n1;"
+                                             + " grep -m1 -E '^(model name|Hardware|cpu model)' /proc/cpuinfo 2>/dev/null | cut -d: -f2-;"
+                                             + " sysctl -n hw.model 2>/dev/null"
+    property string cpuName: ""
+
+    function tidyCpuName(raw) {
+        return raw.replace(/\((R|TM)\)/gi, "")
+                  .replace(/@.*$/, "")
+                  .replace(/\s+with\s+.*$/i, "")
+                  .replace(/\b\d+-Core\b|\bProcessor\b|\bCPU\b/gi, "")
+                  .replace(/^\s*(\d+\w*\s+Gen\s+)?(AMD|Intel)\s+/i, "")
+                  .replace(/\s+/g, " ")
+                  .trim()
+                  .toUpperCase();
+    }
+
+    P5Support.DataSource {
+        id: cpuNameSource
+        engine: "executable"
+        connectedSources: root.showCpu && !root.cpuName ? [root.cpuNameCommand] : []
+        onNewData: (sourceName, data) => {
+            disconnectSource(sourceName);
+            const first = String(data.stdout || "").split("\n").map(s => s.trim()).find(s => s.length > 0);
+            root.cpuName = first ? root.tidyCpuName(first) : "";
+        }
+    }
+
     // ---------- storage (df) ----------
     // ksystemstats only reports some filesystems (e.g. not btrfs on LUKS), so read
     // usage with df instead. Disk space changes slowly, so poll every 30 s.
@@ -246,6 +301,7 @@ PlasmoidItem {
     readonly property int historyLength: 60
     property var cpuHistory: []
     property var cpuTempHistory: []
+    property var cpuClockHistory: []
     property var gpuTempHistory: []
     property var gpuPowerHistory: []
     property var gpuClockHistory: []
@@ -274,6 +330,7 @@ PlasmoidItem {
         triggeredOnStart: true
         onTriggered: {
             if (root.cpuGraphOn) root.cpuHistory = root.pushSample(root.cpuHistory, root.cpu);
+            if (root.cpuClockGraphOn) root.cpuClockHistory = root.pushSample(root.cpuClockHistory, root.cpuClock);
             if (root.cpuTempGraphOn) root.cpuTempHistory = root.pushSample(root.cpuTempHistory, root.temp);
             if (root.gpuTempGraphOn) root.gpuTempHistory = root.pushSample(root.gpuTempHistory, root.gpuTemp);
             if (root.gpuPowerGraphOn) root.gpuPowerHistory = root.pushSample(root.gpuPowerHistory, root.gpuPower);
@@ -368,14 +425,14 @@ PlasmoidItem {
     // ---------- metric list (shared by all views) ----------
     // Keys of the metrics to show, in display order. Only changes with the settings (or sensor state),
     // so the views don't rebuild on every sensor update.
-    readonly property var defaultOrder: ["cpu", "ram", "swap", "cpuTemp", "gpuUsage", "gpuTemp", "gpuPower",
+    readonly property var defaultOrder: ["cpu", "cpuClock", "ram", "swap", "cpuTemp", "gpuUsage", "gpuTemp", "gpuPower",
                                          "gpuClock", "gpuVram", "netDown", "netUp", "diskRead", "diskWrite", "disk"]
     readonly property var metricOrder: {
         const saved = String(Plasmoid.configuration.metricOrder || "").split(",").filter(k => defaultOrder.includes(k));
         return saved.concat(defaultOrder.filter(k => !saved.includes(k)));
     }
     function isShown(key) {
-        return ({ cpu: showCpu, ram: showRam, swap: showSwap, cpuTemp: showTemp, gpuUsage: showGpuUsage,
+        return ({ cpu: showCpu, cpuClock: showCpuClock, ram: showRam, swap: showSwap, cpuTemp: showTemp, gpuUsage: showGpuUsage,
                   gpuTemp: showGpuTemp, gpuPower: showGpuPower, gpuClock: showGpuClock, gpuVram: showGpuVram,
                   netDown: showNetDown, netUp: showNetUp, diskRead: showDiskRead, diskWrite: showDiskWrite,
                   disk: showDisk })[key];
@@ -412,6 +469,7 @@ PlasmoidItem {
     // Whether a metric has its history graph turned on (settings only, not live data)
     function hasGraph(key) {
         return key === "cpu" ? cpuGraphOn
+             : key === "cpuClock" ? cpuClockGraphOn
              : key === "cpuTemp" ? cpuTempGraphOn
              : key === "gpuTemp" ? gpuTempGraphOn
              : key === "gpuPower" ? gpuPowerGraphOn
@@ -443,9 +501,18 @@ PlasmoidItem {
         const d = {};
         d.cpu = {
             label: "CPU.USAGE", short: "CPU", value: pct(cpu),
-            detail: sensors?.cpuFreqSensor?.formattedValue || "",
+            detail: cpuName,
             fraction: cpu / 100, warn: cpu >= cpuWarn, crit: cpu >= cpuCrit,
             graph: graph(cpuGraphOn, cpuHistory, 0, 100, cpuWarn, cpuCrit)
+        };
+        d.cpuClock = {
+            label: "CPU.CLOCK", short: "C.CLK",
+            value: isNaN(cpuClock) ? "-- MHz" : Math.round(cpuClock) + " MHz",
+            detail: isNaN(cpuClock) ? (cpuClockTimedOut ? "NO CLOCK SENSOR" : "SCANNING…")
+                    : (Plasmoid.configuration.cpuClockSource === 1 ? "FASTEST · " : "AVG · ")
+                      + (isNaN(cpuClockMax) ? "PEAK " + Math.round(cpuClockPeak) : "MAX " + Math.round(cpuClockScale)) + " MHz",
+            fraction: cpuClock / cpuClockScale, warn: false, crit: false,
+            graph: graph(cpuClockGraphOn, cpuClockHistory, 0, cpuClockScale, NaN, NaN)
         };
         d.ram = {
             label: "MEM.RAM", short: "RAM", value: pct(ram),
@@ -1013,19 +1080,19 @@ PlasmoidItem {
         }
 
         // Scale and column layout for one view, or null if it can't apply
-        function layoutFor(mode, cols, W, H) {
+        function layoutFor(mode, cols, W, H, graphKeys) {
             const keys = root.metricKeys;
             const n = keys.length;
             if (cols > n)
                 return null;
             const gap = mode === "dense" ? denseGapU : gapU;
             const h = keys.map(k => mode === "dense" ? denseU + gap
-                                    : rowU + gap + (mode === "graphs" && root.hasGraph(k) ? graphU + gapU : 0));
+                                    : rowU + gap + (mode === "graphs" && graphKeys.includes(k) ? graphU + gapU : 0));
             const split = bestSplit(h, cols);
             // + gapU: the filler item at the bottom adds one more gap; * 1.02: safety margin
             const neededU = (chromeU + headerU + split.tallest - gap + gapU) * 1.02;
             const widthU = chromeU + cols * colWidthU(mode) + (cols - 1) * colGapU;
-            return { mode: mode, cols: cols, bounds: split.bounds, neededU: neededU,
+            return { mode: mode, cols: cols, bounds: split.bounds, neededU: neededU, graphKeys: graphKeys || [],
                      u: Math.min(W / widthU, H / neededU) };
         }
 
@@ -1038,31 +1105,30 @@ PlasmoidItem {
 
             let best = null;
             if (W >= gu * 11 && H >= gu * 5) {
-                const anyGraph = keys.some(k => root.hasGraph(k));
-                for (const mode of ["graphs", "full", "dense"]) {
-                    if (mode === "graphs" && !anyGraph)
-                        continue;
+                const bestOf = (mode, graphKeys) => {
                     let choice = null;
                     for (let c = 1; c <= 3; c++) {
-                        const l = layoutFor(mode, c, W, H);
+                        const l = layoutFor(mode, c, W, H, graphKeys);
                         if (l && (!choice || l.u > choice.u))
                             choice = l;
                     }
-                    if (choice && choice.u >= minU) {
-                        best = choice;
-                        break;
-                    }
-                }
+                    return choice && choice.u >= minU ? choice : null;
+                };
+                // Drop graphs from the bottom of the order until the rest fit
+                const graphKeys = keys.filter(k => root.hasGraph(k));
+                for (let g = graphKeys.length; g > 0 && !best; g--)
+                    best = bestOf("graphs", graphKeys.slice(0, g));
+                best = best || bestOf("full") || bestOf("dense");
             }
             if (!best) {
                 // tiny: values only, in 1-3 columns (u = value font size)
                 // cell = label (0.75 size) + gap + value + column gap. Uses the widest
                 // possible value per metric type (not the live text), so the layout
                 // doesn't shift as values change.
-                const widest = k => (k.startsWith("net") || k === "diskRead" || k === "diskWrite") ? 10 : k === "gpuClock" ? 8
+                const widest = k => (k.startsWith("net") || k === "diskRead" || k === "diskWrite") ? 10 : k.endsWith("Clock") ? 8
                                   : (k === "gpuPower" || k.endsWith("Temp")) ? 5 : 4;
                 const labelChars = Math.max(...keys.map(k => k.startsWith("disk:") ? Math.min(6, root.diskShort(k.slice(5)).length)
-                                                          : 5));   // CPU, RAM, C.TMP, G.TMP, G.PWR, G.CLK, VRAM
+                                                          : 5));   // CPU, C.CLK, RAM, C.TMP, G.TMP, G.PWR, G.CLK, VRAM
                 const cellW = (labelChars * 0.75 + Math.max(...keys.map(widest))) * charF + 0.3 + 0.8;
                 const rowH = lineF + 0.25, chromeT = (0.4 + 0.25 + 0.4) * 2;
                 for (let c = 1; c <= Math.min(3, n); c++) {
@@ -1091,7 +1157,7 @@ PlasmoidItem {
         // for the full view with graphs in one column.
         Layout.preferredWidth: gu * 20
         Layout.preferredHeight: {
-            const l = layoutFor("graphs", 1, gu * 20, 1e6) || layoutFor("full", 1, gu * 20, 1e6);
+            const l = layoutFor("graphs", 1, gu * 20, 1e6, root.metricKeys.filter(k => root.hasGraph(k)));
             return l ? Math.ceil(l.neededU * gu * 20 / 22) : gu * 10;
         }
         Layout.minimumWidth: gu * 7
@@ -1358,7 +1424,8 @@ PlasmoidItem {
                                             primary: root.primary; warning: root.warning; critical: root.critical; fontFamily: root.fontFamily
                                         }
                                         HistoryGraph {
-                                            visible: full.mode === "graphs" && !!block.m.graph
+                                            visible: full.mode === "graphs" && full.plan.graphKeys.includes(block.modelData)
+                                                     && !!block.m.graph
                                             samples: block.m.graph ? block.m.graph.samples : root.noSamples
                                             length: root.historyLength
                                             minValue: block.m.graph ? block.m.graph.min : 0
