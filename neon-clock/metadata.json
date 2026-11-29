@@ -4,9 +4,16 @@
         "Name": "Neon Clock",
         "Description": "Neon HUD-style digital clock: time, date and week number, with glitch effects",
         "Icon": "preferences-system-time",
+        "Authors": [
+            {
+                "Name": "sndpkiran"
+            }
+        ],
         "Category": "Date and Time",
         "License": "GPL-3.0-or-later",
-        "Version": "1.0",
+        "Version": "1.0.0",
+        "Website": "https://github.com/sndpkiran/neon-kde-widgets",
+        "BugReportUrl": "https://github.com/sndpkiran/neon-kde-widgets/issues",
         "EnabledByDefault": true
     },
     "KPackageStructure": "Plasma/Applet",
