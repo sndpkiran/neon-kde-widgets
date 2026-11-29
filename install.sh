@@ -6,11 +6,11 @@ set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
 
-WIDGETS=(clock monitor atmos player)
+WIDGETS=(clock monitor weather player)
 declare -A DESC=(
     [clock]="Neon Clock: digital clock and date"
     [monitor]="Neon Monitor: CPU, RAM, temperatures, GPU, network, storage"
-    [atmos]="Neon Atmos: weather and forecast"
+    [weather]="Neon Weather: current weather and forecast"
     [player]="Neon Player: now playing and media controls"
 )
 
@@ -39,7 +39,7 @@ Examples:
   ./install.sh                 Pick from a menu
   ./install.sh all             Install or update all widgets
   ./install.sh clock player    Install or update only these two
-  ./install.sh -r atmos        Uninstall Neon Atmos
+  ./install.sh -r weather      Uninstall Neon Weather
 
 Widgets are installed for your user only. Installing a widget that's
 already installed updates it.
