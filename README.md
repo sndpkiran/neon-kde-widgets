@@ -4,8 +4,6 @@ Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines an
 
 **Requires KDE Plasma 6.** Plasma 5 is not supported.
 
-![Neon widgets in Panel and Holo styles, several color presets and sizes, with and without border and header, and in a panel](screenshots/collage.png)
-
 ## Widgets
 
 | Widget | What it shows |
@@ -14,6 +12,18 @@ Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines an
 | **Neon Monitor** | CPU, RAM, swap, temperatures, GPU, network, disk activity and storage, with history graphs and alert colors |
 | **Neon Weather** | Current weather, 24-hour graph and daily forecast for a city you choose |
 | **Neon Player** | Now playing from any media player (Spotify, browsers, VLC, mpv…), with album art and playback controls |
+
+## Screenshots
+
+![Neon Clock in Panel and Holo styles with several color presets, with glow, without seconds, and without border or header](screenshots/clock.png)
+
+![Neon Monitor in Panel and Holo styles: default view with graphs, two columns, GPU rows, and the compact dense and tiny views](screenshots/monitor.png)
+
+![Neon Weather showing London weather: full view with graph and forecast, wide layout, small view, and without border or header](screenshots/weather.png)
+
+![Neon Player in Panel and Holo styles with segmented, solid, gradient and thin-line bars, wide and small layouts, and neon-tinted album art](screenshots/player.png)
+
+Monitor screenshots use sample data.
 
 ## Installation
 
