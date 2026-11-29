@@ -262,6 +262,13 @@ PlasmoidItem {
         readonly property real gu: Kirigami.Units.gridUnit
         readonly property string tier: (width < gu * 11 || height < gu * 10) ? "tiny" : "month"
         readonly property bool tiny: tier === "tiny"
+        // remember the layout for the settings page (skipped before the widget has a size)
+        function saveTier() {
+            if (width > 0 && height > 0 && Plasmoid.configuration.layoutTier !== tier)
+                Plasmoid.configuration.layoutTier = tier;
+        }
+        onWidthChanged: saveTier()
+        onHeightChanged: saveTier()
 
         Layout.preferredWidth: gu * 18
         Layout.preferredHeight: gu * 19

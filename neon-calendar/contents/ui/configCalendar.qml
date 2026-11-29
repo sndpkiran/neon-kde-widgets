@@ -8,6 +8,7 @@ KCM.SimpleKCM {
     id: page
 
     property int cfg_firstDayOfWeek
+    property string cfg_layoutTier
     property alias cfg_showMonthNav: showMonthNav.checked
     property alias cfg_showWeekNumbers: showWeekNumbers.checked
     property alias cfg_highlightWeekends: highlightWeekends.checked
@@ -35,6 +36,13 @@ KCM.SimpleKCM {
             if (d !== undefined)
                 page["cfg_" + k] = d;
         }
+    }
+
+    header: Kirigami.InlineMessage {
+        visible: page.cfg_layoutTier === "tiny"
+        type: Kirigami.MessageType.Information
+        position: Kirigami.InlineMessage.Position.Header
+        text: i18n("The widget is small right now, so it shows only today's date. These settings take effect when you make it bigger.")
     }
 
     footer: QQC2.Control {

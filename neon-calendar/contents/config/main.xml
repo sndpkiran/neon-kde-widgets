@@ -40,6 +40,11 @@
         <entry name="showHeader" type="Bool">
             <default>true</default>
         </entry>
+        <!-- not a user setting: the layout the widget last showed ("month" or "tiny"),
+             so the settings page can say when its options aren't visible -->
+        <entry name="layoutTier" type="String">
+            <default>month</default>
+        </entry>
         <entry name="primaryColor" type="Color">
             <default>#00f0ff</default>
         </entry>
