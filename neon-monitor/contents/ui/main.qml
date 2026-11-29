@@ -58,6 +58,7 @@ PlasmoidItem {
     readonly property bool borderEnabled: Plasmoid.configuration.showBorder
     readonly property bool headerEnabled: Plasmoid.configuration.showHeader
     readonly property bool glowEnabled: Plasmoid.configuration.glow
+    readonly property real glowStrength: Plasmoid.configuration.glowStrength / 100   // 0..1
     readonly property bool scanlinesEnabled: Plasmoid.configuration.scanlines
     readonly property bool sweepEnabled: Plasmoid.configuration.scanSweep
     readonly property color primary: Plasmoid.configuration.primaryColor
@@ -1305,23 +1306,20 @@ PlasmoidItem {
             }
         }
 
-        // Content. Rendered through one effect: neon glow, or (Holo without glow)
-        // a soft dark shadow that keeps text readable on bright wallpapers.
+        // Neon glow and Holo shadow, drawn under the content
+        NeonGlow {
+            anchors.fill: contentLayer
+            source: contentLayer
+            glowEnabled: root.glowEnabled
+            strength: root.glowStrength
+            holo: root.holo
+            unit: full.u
+        }
+
         Item {
             id: contentLayer
             anchors.fill: frame
             anchors.margins: Math.round(full.u * (full.tiny ? 0.25 : 0.5))
-
-            layer.enabled: root.glowEnabled || root.holo
-            layer.effect: MultiEffect {
-                blurMax: 24
-                shadowEnabled: true
-                shadowColor: root.glowEnabled ? root.primary : "black"
-                shadowBlur: root.glowEnabled ? 0.45 : 0.8
-                shadowOpacity: root.glowEnabled ? 0.75 : 0.6
-                shadowHorizontalOffset: 0
-                shadowVerticalOffset: 0
-            }
 
             ColumnLayout {
                 id: content

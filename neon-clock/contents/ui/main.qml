@@ -329,6 +329,23 @@ PlasmoidItem {
             }
         }
 
+        // Neon glow and Holo shadow for the header, divider and date line (the digits have their own)
+        Repeater {
+            model: [headerRow, divider, footer]
+            NeonGlow {
+                required property Item modelData
+                source: modelData
+                x: content.x + modelData.x
+                y: content.y + modelData.y
+                width: modelData.width
+                height: modelData.height
+                glowEnabled: root.glowEnabled
+                strength: root.glowStrength
+                holo: root.holo
+                unit: full.u
+            }
+        }
+
         ColumnLayout {
             id: content
             anchors.fill: frame
@@ -341,6 +358,7 @@ PlasmoidItem {
 
             // ---- header ----
             RowLayout {
+                id: headerRow
                 visible: root.headerEnabled
                 Layout.fillWidth: true
                 spacing: full.u * 0.5
@@ -370,6 +388,7 @@ PlasmoidItem {
 
             // ---- divider ----
             Item {
+                id: divider
                 visible: root.headerEnabled
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.max(2, full.u * 0.12)

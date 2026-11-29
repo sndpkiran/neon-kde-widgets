@@ -68,6 +68,11 @@
         <entry name="glow" type="Bool">
             <default>false</default>
         </entry>
+        <entry name="glowStrength" type="Int">
+            <default>70</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
         <entry name="scanlines" type="Bool">
             <default>true</default>
         </entry>
