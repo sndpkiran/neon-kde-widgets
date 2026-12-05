@@ -62,7 +62,6 @@ KCM.SimpleKCM {
         }
     }
 
-    // dropdown examples use the user's own zone
     readonly property string zoneOffset: {
         const m = -new Date().getTimezoneOffset();
         if (m === 0) return "UTC";

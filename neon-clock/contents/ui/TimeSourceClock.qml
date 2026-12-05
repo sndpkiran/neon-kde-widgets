@@ -1,7 +1,6 @@
 import QtQuick
 import org.kde.plasma.clock as PlasmaClock
 
-// Zone offsets, abbreviations and cities from Plasma's clock module (same shape as TimeSourceLegacy.qml)
 Item {
     id: root
 

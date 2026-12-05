@@ -1,6 +1,6 @@
 import QtQuick
 import org.kde.plasma.workspace.timezoneselector as TimeZoneSelector
 
-// Plasma's world map picker (loaded with a Loader, as it may be missing)
+// Own file, loaded with a Loader, as the module may be missing
 TimeZoneSelector.TimezoneSelector {
 }

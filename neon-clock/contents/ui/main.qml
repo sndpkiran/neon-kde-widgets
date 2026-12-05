@@ -44,19 +44,16 @@ PlasmoidItem {
     // ---------- time zones ----------
     readonly property var timeZones: Plasmoid.configuration.selectedTimeZones.length > 0
                                      ? Plasmoid.configuration.selectedTimeZones : ["Local"]
-    // falls back to the system zone if the shown one was removed from the list
     readonly property string zone: timeZones.indexOf(Plasmoid.configuration.lastSelectedTimezone) >= 0
                                    ? Plasmoid.configuration.lastSelectedTimezone : "Local"
     readonly property bool zoneIsLocal: zone === "Local"
     readonly property var zoneData: zoneIsLocal ? undefined : timeData[zone]
     readonly property int offsetMinutes: zoneData ? zoneData["Offset"] / 60 : -realNow.getTimezoneOffset()
     readonly property string zoneCity: zoneData ? cityName(zoneData) : ""
-    // the system zone's city, only looked up when the header shows it
     readonly property string shownCity: zoneData ? zoneCity
         : timeData["Local"] ? cityName(timeData["Local"]) : ""
     function cityName(d) { return String(d["Timezone City"] || "").replace(/_/g, " "); }
 
-    // empty without a time source; then only the system zone is shown
     readonly property bool timeSourceAvailable: timeSourceLoader.status === Loader.Ready && timeSourceLoader.item.available
     readonly property var timeData: timeSourceAvailable ? timeSourceLoader.item.zoneInfo : ({})
     Loader {
@@ -71,11 +68,8 @@ PlasmoidItem {
                    .concat(root.headerCity && root.zoneIsLocal ? ["Local"] : [])
     }
 
-    // selected zones sorted by offset, for switching with the mouse wheel
     function switchZone(step) {
-        const offset = z => z === "Local" ? -realNow.getTimezoneOffset() * 60
-                                          : (timeData[z] ? timeData[z]["Offset"] : 0);
-        const zones = timeZones.slice().sort((a, b) => offset(a) - offset(b));
+        const zones = timeZones;
         const i = zones.indexOf(zone);
         Plasmoid.configuration.lastSelectedTimezone = zones[(i + step + zones.length) % zones.length];
         if (Plasmoid.configuration.glitchOnZoneSwitch && fullShown) {
@@ -144,7 +138,6 @@ PlasmoidItem {
         const yearStart = Date.UTC(t.getUTCFullYear(), 0, 1);
         return Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
     }
-    // e.g. "UTC+05:30"
     function utcOffset(m) {
         if (m === 0) return "UTC";
         const a = Math.abs(m);
@@ -259,7 +252,7 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: full
 
-        // items that don't fit, saved for the settings hints after a pause so resizing doesn't spam the config
+        // saved after a pause so resizing doesn't spam the config
         readonly property string hiddenBySize: {
             const h = [];
             const f = headerRow.fitted;
@@ -478,7 +471,6 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 spacing: full.u * 0.5
 
-                // drops whole items when short of room: hex stamp, title, time zone, then city
                 readonly property var fitted: {
                     const t = root.headerTitle, c = root.headerCity && root.shownCity !== "", z = root.headerTimezone;
                     const join = (t, c, z) => [t ? "SYS.CHRONO" : "", c ? root.shownCity.toUpperCase() : "",
@@ -724,7 +716,6 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 visible: root.footerEnabled
                 spacing: full.u * 0.8
-                // "zone // WKxx // Dxxx"; drops the week/day, then the zone, when short of room
                 readonly property real dateWidth: dateLabel.visible ? dateLabel.implicitWidth : 0
                 readonly property string fullReadout: [root.footerTimezone ? root.timezoneText : "",
                                                        root.footerCalendar ? root.calendarText : ""]
@@ -759,7 +750,6 @@ PlasmoidItem {
                     color: root.accent
                     opacity: 0.9
                 }
-                // keeps the other items on the left when the date is hidden
                 Item {
                     visible: !root.footerDate
                     Layout.fillWidth: true

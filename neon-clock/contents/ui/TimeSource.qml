@@ -1,6 +1,5 @@
 import QtQuick
 
-// Uses TimeSourceClock.qml, else TimeSourceLegacy.qml; `available` is false without either.
 Item {
     id: root
 
