@@ -8,14 +8,10 @@ import org.kde.kquickcontrols as KQuickControls
 KCM.SimpleKCM {
     id: page
 
-    property alias cfg_use24Hour: use24Hour.checked
-    property alias cfg_showSeconds: showSeconds.checked
-    property alias cfg_showDate: showDate.checked
     property alias cfg_primaryColor: primaryColor.color
     property alias cfg_accentColor: accentColor.color
     property alias cfg_style: styleBox.currentIndex
     property alias cfg_showBorder: showBorder.checked
-    property alias cfg_showHeader: showHeader.checked
     property alias cfg_backgroundOpacity: backgroundOpacity.value
     property alias cfg_glow: glow.checked
     property alias cfg_glowStrength: glowStrength.value
@@ -26,15 +22,11 @@ KCM.SimpleKCM {
 
     // ---- reset to defaults ----
     // Plasma passes each setting's default value to the page as cfg_<name>Default.
-    readonly property var settingKeys: ["use24Hour", "showSeconds", "showDate", "primaryColor", "accentColor", "style", "showBorder", "showHeader", "backgroundOpacity", "glow", "glowStrength", "glitchEffect", "scanlines", "scanSweep", "fontFamily"]
-    property var cfg_use24HourDefault
-    property var cfg_showSecondsDefault
-    property var cfg_showDateDefault
+    readonly property var settingKeys: ["primaryColor", "accentColor", "style", "showBorder", "backgroundOpacity", "glow", "glowStrength", "glitchEffect", "scanlines", "scanSweep", "fontFamily"]
     property var cfg_primaryColorDefault
     property var cfg_accentColorDefault
     property var cfg_styleDefault
     property var cfg_showBorderDefault
-    property var cfg_showHeaderDefault
     property var cfg_backgroundOpacityDefault
     property var cfg_glowDefault
     property var cfg_glowStrengthDefault
@@ -77,22 +69,6 @@ KCM.SimpleKCM {
     ]
 
     Kirigami.FormLayout {
-        QQC2.CheckBox {
-            id: use24Hour
-            Kirigami.FormData.label: i18n("Time:")
-            text: i18n("24-hour format")
-        }
-        QQC2.CheckBox {
-            id: showSeconds
-            text: i18n("Show seconds")
-        }
-        QQC2.CheckBox {
-            id: showDate
-            text: i18n("Show date line")
-        }
-
-        Item { Kirigami.FormData.isSection: true }
-
         QQC2.ComboBox {
             id: styleBox
             Kirigami.FormData.label: i18n("Style:")
@@ -102,11 +78,6 @@ KCM.SimpleKCM {
             id: showBorder
             Kirigami.FormData.label: i18n("Border:")
             text: i18n("Show frame and accent tabs")
-        }
-        QQC2.CheckBox {
-            id: showHeader
-            Kirigami.FormData.label: i18n("Header:")
-            text: i18n("Show header")
         }
         QQC2.ComboBox {
             id: presetBox
@@ -126,8 +97,7 @@ KCM.SimpleKCM {
                     primaryColor.color = p.primary;
                     accentColor.color = p.accent;
                 }
-                // Picking an item can replace the binding; restore it so the box
-                // keeps following the colors (and "Custom" snaps back to a match).
+                // picking an item can replace the binding; restore it so the box keeps following the colors
                 currentIndex = Qt.binding(() => presetBox.matchedIndex);
             }
         }

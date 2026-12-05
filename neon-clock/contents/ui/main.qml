@@ -12,7 +12,11 @@ PlasmoidItem {
     // ---------- configuration ----------
     readonly property bool use24Hour: Plasmoid.configuration.use24Hour
     readonly property bool showSeconds: Plasmoid.configuration.showSeconds
-    readonly property bool showDate: Plasmoid.configuration.showDate
+    readonly property bool footerEnabled: Plasmoid.configuration.showDate
+    readonly property bool footerDate: Plasmoid.configuration.footerDate
+    readonly property bool footerTimezone: Plasmoid.configuration.footerTimezone
+    readonly property bool footerCalendar: Plasmoid.configuration.footerCalendar
+    readonly property bool timezoneAbbrev: Plasmoid.configuration.timezoneStyle === 1
     readonly property bool glowEnabled: Plasmoid.configuration.glow
     readonly property real glowStrength: Plasmoid.configuration.glowStrength / 100   // 0..1, default 0.7
     readonly property bool glitchEnabled: Plasmoid.configuration.glitchEffect
@@ -26,6 +30,10 @@ PlasmoidItem {
     readonly property bool holo: Plasmoid.configuration.style === 1
     readonly property bool borderEnabled: Plasmoid.configuration.showBorder
     readonly property bool headerEnabled: Plasmoid.configuration.showHeader
+    readonly property bool headerTitle: Plasmoid.configuration.headerTitle
+    readonly property bool headerCity: Plasmoid.configuration.headerCity
+    readonly property bool headerTimezone: Plasmoid.configuration.headerTimezone
+    readonly property bool headerHexStamp: Plasmoid.configuration.headerHexStamp
     readonly property string fontFamily: Plasmoid.configuration.fontFamily || "monospace"
 
     readonly property bool inPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
@@ -33,8 +41,69 @@ PlasmoidItem {
     // The full view is on screen: always on the desktop, only while the popup is open in a panel
     readonly property bool fullShown: !inPanel || expanded
 
+    // ---------- time zones ----------
+    readonly property var timeZones: Plasmoid.configuration.selectedTimeZones.length > 0
+                                     ? Plasmoid.configuration.selectedTimeZones : ["Local"]
+    // falls back to the system zone if the shown one was removed from the list
+    readonly property string zone: timeZones.indexOf(Plasmoid.configuration.lastSelectedTimezone) >= 0
+                                   ? Plasmoid.configuration.lastSelectedTimezone : "Local"
+    readonly property bool zoneIsLocal: zone === "Local"
+    readonly property var zoneData: zoneIsLocal ? undefined : timeData[zone]
+    readonly property int offsetMinutes: zoneData ? zoneData["Offset"] / 60 : -realNow.getTimezoneOffset()
+    readonly property string zoneCity: zoneData ? cityName(zoneData) : ""
+    // the system zone's city, only looked up when the header shows it
+    readonly property string shownCity: zoneData ? zoneCity
+        : timeData["Local"] ? cityName(timeData["Local"]) : ""
+    function cityName(d) { return String(d["Timezone City"] || "").replace(/_/g, " "); }
+
+    // empty without a time source; then only the system zone is shown
+    readonly property bool timeSourceAvailable: timeSourceLoader.status === Loader.Ready && timeSourceLoader.item.available
+    readonly property var timeData: timeSourceAvailable ? timeSourceLoader.item.zoneInfo : ({})
+    Loader {
+        id: timeSourceLoader
+        source: "TimeSource.qml"
+    }
+    Binding {
+        target: timeSourceLoader.item
+        when: root.timeSourceAvailable
+        property: "zones"
+        value: root.timeZones.filter(z => z !== "Local")
+                   .concat(root.headerCity && root.zoneIsLocal ? ["Local"] : [])
+    }
+
+    // selected zones sorted by offset, for switching with the mouse wheel
+    function switchZone(step) {
+        const offset = z => z === "Local" ? -realNow.getTimezoneOffset() * 60
+                                          : (timeData[z] ? timeData[z]["Offset"] : 0);
+        const zones = timeZones.slice().sort((a, b) => offset(a) - offset(b));
+        const i = zones.indexOf(zone);
+        Plasmoid.configuration.lastSelectedTimezone = zones[(i + step + zones.length) % zones.length];
+        if (Plasmoid.configuration.glitchOnZoneSwitch && fullShown) {
+            glitchFrames = 3 + Math.floor(Math.random() * 4);
+            glitchBurst.restart();
+        }
+    }
+    property real wheelDelta: 0
+    function handleWheel(event) {
+        if (!Plasmoid.configuration.wheelChangesTimezone || timeZones.length < 2 || !timeSourceAvailable)
+            return;
+        wheelDelta += event.angleDelta.y || event.angleDelta.x;
+        while (Math.abs(wheelDelta) >= 120) {
+            switchZone(wheelDelta > 0 ? -1 : 1);
+            wheelDelta -= wheelDelta > 0 ? 120 : -120;
+        }
+    }
+
     // ---------- clock state ----------
-    property var now: new Date()
+    property var realNow: new Date()
+    // wall time in the shown zone, as a local Date so the usual getters and formats work
+    readonly property var now: {
+        if (!zoneData)
+            return realNow;
+        const z = new Date(realNow.getTime() + zoneData["Offset"] * 1000);
+        return new Date(z.getUTCFullYear(), z.getUTCMonth(), z.getUTCDate(),
+                        z.getUTCHours(), z.getUTCMinutes(), z.getUTCSeconds(), z.getUTCMilliseconds());
+    }
 
     readonly property bool blink: now.getMilliseconds() < 500
     readonly property int seconds: now.getSeconds()
@@ -45,7 +114,14 @@ PlasmoidItem {
     readonly property string dateText: Qt.formatDate(now, "ddd").toUpperCase()
                                        + " // " + Qt.formatDate(now, "dd.MMM.yyyy").toUpperCase()
     readonly property string calendarText: "WK" + pad(isoWeek(now), 2) + " // D" + pad(dayOfYear(now), 3)
-    readonly property string hexStamp: "0x" + Math.floor(now.getTime() / 1000).toString(16).toUpperCase()
+    readonly property string utcOffsetText: utcOffset(offsetMinutes)
+    // zones without an abbreviation report one like "+04", so use the offset then
+    readonly property string timezoneAbbrevText: {
+        const t = zoneData ? String(zoneData["Timezone Abbreviation"]) : Qt.formatTime(realNow, "t");
+        return /^[A-Za-z]+$/.test(t) ? t.toUpperCase() : utcOffsetText;
+    }
+    readonly property string timezoneText: timezoneAbbrev ? timezoneAbbrevText : utcOffsetText
+    readonly property string hexStamp: "0x" + Math.floor(realNow.getTime() / 1000).toString(16).toUpperCase()
 
     // ---------- glitch state ----------
     property bool glitching: false
@@ -68,6 +144,12 @@ PlasmoidItem {
         const yearStart = Date.UTC(t.getUTCFullYear(), 0, 1);
         return Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
     }
+    // e.g. "UTC+05:30"
+    function utcOffset(m) {
+        if (m === 0) return "UTC";
+        const a = Math.abs(m);
+        return "UTC" + (m > 0 ? "+" : "-") + pad(Math.floor(a / 60), 2) + ":" + pad(a % 60, 2);
+    }
     function dayOfYear(d) {
         return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
                            - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
@@ -77,10 +159,13 @@ PlasmoidItem {
     preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
     toolTipMainText: Qt.formatTime(now, Qt.locale().timeFormat(Locale.LongFormat))
     toolTipSubText: Qt.formatDate(now, Qt.locale().dateFormat(Locale.LongFormat))
+                    + (headerTimezone || footerTimezone || !zoneIsLocal
+                       ? "\n" + (zoneCity ? zoneCity + " · " : "")
+                              + (timezoneAbbrevText === utcOffsetText
+                                 ? utcOffsetText : timezoneAbbrevText + " (" + utcOffsetText + ")")
+                       : "")
 
-    // Ticks on every half-second boundary so seconds and the blink stay in sync.
-    // In a panel with the popup closed only HH:MM is shown, so it ticks once a
-    // minute (on the minute) instead.
+    // Ticks on each half-second boundary; once a minute in a closed panel, where only HH:MM shows
     Timer {
         id: tick
         interval: 500
@@ -88,10 +173,10 @@ PlasmoidItem {
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            root.now = new Date();
+            root.realNow = new Date();
             interval = root.fullShown
-                ? 500 - (root.now.getMilliseconds() % 500) + 5
-                : 60000 - (root.now.getSeconds() * 1000 + root.now.getMilliseconds()) + 5;
+                ? 500 - (root.realNow.getMilliseconds() % 500) + 5
+                : 60000 - (root.realNow.getSeconds() * 1000 + root.realNow.getMilliseconds()) + 5;
         }
     }
     // switching between the two rates: update right away, then continue at the new rate
@@ -127,8 +212,7 @@ PlasmoidItem {
         }
     }
 
-    // Note: inline components can't see ids from this file (like `root`),
-    // so anything that depends on root is set where they're used.
+    // inline components can't see ids like `root`, so anything using root is set where they're used
     component TimeLabel: Text {
         font.bold: true
         font.features: { "tnum": 1 }
@@ -149,6 +233,7 @@ PlasmoidItem {
         Layout.minimumWidth: vertical ? 0 : compactLabel.implicitWidth + Kirigami.Units.smallSpacing * 2
         Layout.minimumHeight: vertical ? compactLabel.implicitHeight : 0
         onClicked: root.expanded = !root.expanded
+        onWheel: wheel => root.handleWheel(wheel)
 
         Text {
             anchors.centerIn: parent
@@ -174,10 +259,42 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: full
 
+        // items that don't fit, saved for the settings hints after a pause so resizing doesn't spam the config
+        readonly property string hiddenBySize: {
+            const h = [];
+            const f = headerRow.fitted;
+            if (root.headerEnabled && headerRow.width > 0) {
+                if (root.headerTitle && !f.title) h.push("headerTitle");
+                if (root.headerCity && root.shownCity !== "" && !f.city) h.push("headerCity");
+                if (root.headerTimezone && !f.zone) h.push("headerTimezone");
+                if (root.headerHexStamp && !f.hex) h.push("headerHexStamp");
+            }
+            if (root.footerEnabled && footer.width > 0) {
+                const r = footer.readoutText;
+                if (root.footerTimezone && r === "") h.push("footerTimezone");
+                if (root.footerCalendar && r !== footer.fullReadout) h.push("footerCalendar");
+            }
+            return h.join(",");
+        }
+        onHiddenBySizeChanged: saveHidden.restart()
+        Timer {
+            id: saveHidden
+            interval: 1000
+            onTriggered: {
+                if (String(Plasmoid.configuration.hiddenBySize) !== full.hiddenBySize)
+                    Plasmoid.configuration.hiddenBySize = full.hiddenBySize ? full.hiddenBySize.split(",") : [];
+            }
+        }
+
         Layout.preferredWidth: Kirigami.Units.gridUnit * 24
         Layout.preferredHeight: Kirigami.Units.gridUnit * 11
         Layout.minimumWidth: Kirigami.Units.gridUnit * 16
         Layout.minimumHeight: Kirigami.Units.gridUnit * 8
+
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => root.handleWheel(event)
+        }
 
         // Scale unit: everything is sized relative to this so the widget resizes cleanly.
         readonly property real u: Math.max(4, Math.min(width / 24, height / 11))
@@ -185,8 +302,7 @@ PlasmoidItem {
         readonly property real minText: Kirigami.Units.gridUnit * 0.7
         function textSize(k) { return Math.max(minText, u * k); }
 
-        // Holo: dark backdrop that fades to transparent at the edges, so the
-        // wallpaper shows through around the widget while the text stays readable.
+        // Holo: dark backdrop fading out at the edges, so the wallpaper shows through around the text
         Item {
             id: fadeSource
             anchors.fill: frame
@@ -296,8 +412,7 @@ PlasmoidItem {
             color: root.primary
         }
 
-        // Slow sweeping scan band. Moved by a ~15 fps timer instead of an animation:
-        // it's slow enough to look the same, and costs a quarter of the redraws.
+        // Slow scan band, moved by a ~15 fps timer instead of an animation (a quarter of the redraws)
         Timer {
             interval: 66
             repeat: true
@@ -329,7 +444,7 @@ PlasmoidItem {
             }
         }
 
-        // Neon glow and Holo shadow for the header, divider and date line (the digits have their own)
+        // Neon glow and Holo shadow for the header, divider and footer (the digits have their own)
         Repeater {
             model: [headerRow, divider, footer]
             NeonGlow {
@@ -363,15 +478,42 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 spacing: full.u * 0.5
 
+                // drops whole items when short of room: hex stamp, title, time zone, then city
+                readonly property var fitted: {
+                    const t = root.headerTitle, c = root.headerCity && root.shownCity !== "", z = root.headerTimezone;
+                    const join = (t, c, z) => [t ? "SYS.CHRONO" : "", c ? root.shownCity.toUpperCase() : "",
+                                               z ? root.timezoneText : ""].filter(x => x).join(" // ");
+                    const room = width - marker.width - spacing;
+                    const hexWidth = hexMaxWidth + spacing;
+                    let last = null;
+                    for (const [ot, oc, oz, oh] of [[t, c, z, true], [t, c, z, false], [false, c, z, false], [false, c, false, false]]) {
+                        const text = join(ot, oc, oz);
+                        if (text === "" && last)
+                            continue;   // never drop everything
+                        const hex = oh && root.headerHexStamp;
+                        last = { text: text, hex: hex, title: ot, city: oc, zone: oz };
+                        if (labelMetrics.advanceWidth(text) + (hex ? hexWidth : 0) <= room)
+                            break;
+                    }
+                    return last;
+                }
+                FontMetrics { id: labelMetrics; font: headerLabel.font }
+                FontMetrics { id: hexMetrics; font: hexLabel.font }
+                // widest "0x" + 8 hex digits, so the fit doesn't depend on the ticking value
+                readonly property real hexMaxWidth: hexMetrics.advanceWidth("0x")
+                    + 8 * Math.max(..."0123456789ABCDEF".split("").map(c => hexMetrics.advanceWidth(c)))
+
                 Rectangle {
+                    id: marker
                     Layout.preferredWidth: full.u * 0.45
                     Layout.preferredHeight: full.u * 0.45
                     color: root.accent
                     opacity: root.blink ? 1 : 0.2
                 }
                 HudLabel {
+                    id: headerLabel
                     font.family: root.fontFamily
-                    text: "SYS.CHRONO"
+                    text: headerRow.fitted.text
                     color: root.primary
                     font.pixelSize: full.textSize(0.85)
                     font.letterSpacing: full.u * 0.08
@@ -379,7 +521,9 @@ PlasmoidItem {
                     Layout.fillWidth: true
                 }
                 HudLabel {
+                    id: hexLabel
                     font.family: root.fontFamily
+                    visible: headerRow.fitted.hex
                     text: root.hexStamp
                     font.pixelSize: full.textSize(0.85)
                     color: root.accent
@@ -419,9 +563,7 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
 
-                        // Holo: soft dark shadow under the digits for contrast on bright
-                        // wallpapers. brightness -1 turns the blurred copy pure black, so
-                        // only the shadow is drawn (declared first so it sits underneath).
+                        // Holo: dark shadow under the digits (brightness -1 makes the blurred copy black)
                         MultiEffect {
                             anchors.fill: timeBox
                             source: timeBox
@@ -440,8 +582,7 @@ PlasmoidItem {
                             z: 1
                             readonly property real aberration: full.u * 0.12
 
-                            // Measure the digits' actual ink at 100px, then scale so they fill the box.
-                            // A fixed sample string keeps the size steady as digits change.
+                            // Measure a fixed sample's ink at 100px and scale it to fill the box, so the size stays steady
                             TextMetrics {
                                 id: timeMetrics
                                 font.family: root.fontFamily
@@ -581,12 +722,24 @@ PlasmoidItem {
             RowLayout {
                 id: footer
                 Layout.fillWidth: true
-                visible: root.showDate
+                visible: root.footerEnabled
                 spacing: full.u * 0.8
+                // "zone // WKxx // Dxxx"; drops the week/day, then the zone, when short of room
+                readonly property real dateWidth: dateLabel.visible ? dateLabel.implicitWidth : 0
+                readonly property string fullReadout: [root.footerTimezone ? root.timezoneText : "",
+                                                       root.footerCalendar ? root.calendarText : ""]
+                                                      .filter(t => t).join(" // ")
+                function fits(w) { return width >= dateWidth + w + spacing; }
+                readonly property string readoutText: fits(fullMetrics.advanceWidth) ? fullReadout
+                    : root.footerTimezone && fits(zoneMetrics.advanceWidth) ? root.timezoneText : ""
+
+                TextMetrics { id: fullMetrics; font: readout.font; text: footer.fullReadout }
+                TextMetrics { id: zoneMetrics; font: readout.font; text: root.timezoneText }
 
                 HudLabel {
                     font.family: root.fontFamily
                     id: dateLabel
+                    visible: root.footerDate
                     text: root.dateText
                     color: root.primary
                     font.pixelSize: full.textSize(1.0)
@@ -598,13 +751,18 @@ PlasmoidItem {
                     minimumPixelSize: full.minText * 0.8
                 }
                 HudLabel {
+                    id: readout
                     font.family: root.fontFamily
-                    // Hide the week/day readout when there isn't room for both
-                    visible: footer.width >= dateLabel.implicitWidth + implicitWidth + footer.spacing
-                    text: root.calendarText
+                    visible: text !== ""
+                    text: footer.readoutText
                     font.pixelSize: full.textSize(0.9)
                     color: root.accent
                     opacity: 0.9
+                }
+                // keeps the other items on the left when the date is hidden
+                Item {
+                    visible: !root.footerDate
+                    Layout.fillWidth: true
                 }
             }
         }
