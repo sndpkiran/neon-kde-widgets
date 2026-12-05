@@ -10,7 +10,7 @@ Neon HUD-style widgets for the KDE Plasma desktop: glowing accents, scanlines an
 |---|---|---|
 | **Neon Clock** | Digital clock and date with optional glitch effect | [![KDE Store](https://img.shields.io/badge/KDE%20Store-Neon%20Clock-1d99f3?logo=kde&logoColor=white)](https://store.kde.org/p/2383128) |
 | **Neon Calendar** | Month calendar with week numbers, weekends in the accent color and a count of days from today | [![KDE Store](https://img.shields.io/badge/KDE%20Store-Neon%20Calendar-1d99f3?logo=kde&logoColor=white)](https://store.kde.org/p/2383129) |
-| **Neon Monitor** | CPU, RAM, swap, temperatures, GPU, network, disk activity and storage, with history graphs and alert colors | Not available in the KDE Store yet |
+| **Neon Monitor** | CPU, RAM, swap, temperatures, GPU, network, disk activity and storage, with history graphs and alert colors | [![KDE Store](https://img.shields.io/badge/KDE%20Store-Neon%20Monitor-1d99f3?logo=kde&logoColor=white)](https://store.kde.org/p/2383520) |
 | **Neon Weather** | Current weather, 24-hour graph and daily forecast for a city you choose | [![KDE Store](https://img.shields.io/badge/KDE%20Store-Neon%20Weather-1d99f3?logo=kde&logoColor=white)](https://store.kde.org/p/2383141) |
 | **Neon Player** | Now playing from any media player (Spotify, browsers, VLC, mpv…), with album art and playback controls | [![KDE Store](https://img.shields.io/badge/KDE%20Store-Neon%20Player-1d99f3?logo=kde&logoColor=white)](https://store.kde.org/p/2383131) |
 
