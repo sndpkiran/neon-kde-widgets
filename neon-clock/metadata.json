@@ -11,7 +11,7 @@
         ],
         "Category": "Date and Time",
         "License": "GPL-3.0-or-later",
-        "Version": "1.0.0",
+        "Version": "1.1.0",
         "Website": "https://github.com/sndpkiran/neon-kde-widgets",
         "BugReportUrl": "https://github.com/sndpkiran/neon-kde-widgets/issues",
         "EnabledByDefault": true

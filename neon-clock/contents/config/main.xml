@@ -11,15 +11,61 @@
         <entry name="showSeconds" type="Bool">
             <default>true</default>
         </entry>
+        <!-- footer row (key kept from the old "Show date line" setting) -->
         <entry name="showDate" type="Bool">
             <default>true</default>
+        </entry>
+        <entry name="footerDate" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="footerTimezone" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="footerCalendar" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- 0 = UTC offset (e.g. UTC+01:00), 1 = abbreviation (e.g. CET) -->
+        <entry name="timezoneStyle" type="Int">
+            <default>0</default>
+            <min>0</min>
+            <max>1</max>
+        </entry>
+        <!-- time zones: "Local" is the system zone, the rest are IANA IDs (e.g. Europe/Berlin) -->
+        <entry name="selectedTimeZones" type="StringList">
+            <default>Local</default>
+        </entry>
+        <!-- the zone the clock shows -->
+        <entry name="lastSelectedTimezone" type="String">
+            <default>Local</default>
+        </entry>
+        <entry name="wheelChangesTimezone" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="glitchOnZoneSwitch" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- set by the widget: header/footer items hidden for lack of room -->
+        <entry name="hiddenBySize" type="StringList">
+            <default></default>
         </entry>
         <!-- frame outline (Panel) / corner brackets (Holo) and the accent tabs -->
         <entry name="showBorder" type="Bool">
             <default>true</default>
         </entry>
-        <!-- title line and divider at the top -->
+        <!-- header line and divider at the top -->
         <entry name="showHeader" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="headerTitle" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="headerCity" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="headerTimezone" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="headerHexStamp" type="Bool">
             <default>true</default>
         </entry>
         <entry name="primaryColor" type="Color">
