@@ -54,6 +54,16 @@ KCM.SimpleKCM {
         }
     }
 
+    header: QQC2.Control {
+        visible: !page.mediaAvailable
+        padding: Kirigami.Units.largeSpacing
+        contentItem: Kirigami.InlineMessage {
+            visible: true
+            type: Kirigami.MessageType.Warning
+            text: i18n("Media controls aren't available on this version of Plasma.")
+        }
+    }
+
     footer: QQC2.Control {
         padding: Kirigami.Units.largeSpacing
         contentItem: RowLayout {
@@ -127,25 +137,15 @@ KCM.SimpleKCM {
             Layout.preferredWidth: Kirigami.Units.gridUnit * 14
         }
         QQC2.Label {
-            text: !page.mediaAvailable ? i18n("Media controls aren't available on this version of Plasma.")
-                : page.openPlayerNames ? i18n("Open now: %1", page.openPlayerNames) : i18n("No players open right now.")
+            visible: page.mediaAvailable
+            text: page.openPlayerNames ? i18n("Open now: %1", page.openPlayerNames) : i18n("No players open right now.")
             font: Kirigami.Theme.smallFont
             opacity: 0.7
             wrapMode: Text.WordWrap
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22
         }
         QQC2.Label {
-            text: i18n("Names are comma-separated and not case-sensitive. The preferred player is shown when it's playing or when nothing else is; ignored players are never shown.")
-            font: Kirigami.Theme.smallFont
-            opacity: 0.7
-            wrapMode: Text.WordWrap
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 22
-        }
-
-        Item { Kirigami.FormData.isSection: true }
-
-        QQC2.Label {
-            text: i18n("Shows whichever media player is active (Spotify, browsers, VLC, mpv…). Scroll over the widget to change volume; middle-click to play or pause; click the album art to bring the player's window to the front; drag along the progress bar to seek; click the track length to show the time left. With several players open, click the player name in the header to switch between them.")
+            text: i18n("Comma-separated, not case-sensitive.")
             font: Kirigami.Theme.smallFont
             opacity: 0.7
             wrapMode: Text.WordWrap
