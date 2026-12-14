@@ -954,7 +954,7 @@ PlasmoidItem {
                     Text {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
-                        text: root.mediaAvailable ? "// NO MEDIA PLAYER" : "// MEDIA CONTROLS NOT SUPPORTED BY THIS PLASMA"
+                        text: root.mediaAvailable ? "// NO MEDIA PLAYER" : "// NOT SUPPORTED ON THIS PLASMA"
                         wrapMode: root.mediaAvailable ? Text.NoWrap : Text.WordWrap
                         font.family: root.fontFamily
                         font.pixelSize: full.textSize(0.75)

@@ -127,8 +127,8 @@ KCM.SimpleKCM {
             Layout.preferredWidth: Kirigami.Units.gridUnit * 14
         }
         QQC2.Label {
-            visible: page.mediaAvailable
-            text: page.openPlayerNames ? i18n("Open now: %1", page.openPlayerNames) : i18n("No players open right now.")
+            text: !page.mediaAvailable ? i18n("Media controls aren't available on this version of Plasma.")
+                : page.openPlayerNames ? i18n("Open now: %1", page.openPlayerNames) : i18n("No players open right now.")
             font: Kirigami.Theme.smallFont
             opacity: 0.7
             wrapMode: Text.WordWrap
