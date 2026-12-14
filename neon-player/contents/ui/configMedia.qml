@@ -3,7 +3,6 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
-import org.kde.plasma.private.mpris as Mpris
 
 KCM.SimpleKCM {
     id: page
@@ -32,25 +31,13 @@ KCM.SimpleKCM {
     property var cfg_ignoredPlayersDefault
     property var cfg_preferredPlayerDefault
 
-    // Players open right now, listed under the name fields so users know what to type
-    Mpris.Mpris2Model { id: mpris }
-    Instantiator {
-        id: openPlayers
-        model: mpris
-        delegate: QtObject {
-            required property bool isMultiplexer
-            required property string identity
-        }
+    // Loaded, not imported: the private MPRIS module may be missing on other Plasma versions
+    Loader {
+        id: playerSource
+        source: "PlayerSource.qml"
     }
-    readonly property string openPlayerNames: {
-        const names = [];
-        for (let i = 0; i < openPlayers.count; i++) {
-            const e = openPlayers.objectAt(i);
-            if (e && !e.isMultiplexer && e.identity && !names.includes(e.identity))
-                names.push(e.identity);
-        }
-        return names.join(", ");
-    }
+    readonly property bool mediaAvailable: playerSource.status === Loader.Ready
+    readonly property string openPlayerNames: mediaAvailable ? playerSource.item.openPlayerNames.join(", ") : ""
     property var cfg_artAccentDefault
     property var cfg_artBackdropDefault
     property var cfg_showShuffleRepeatDefault
@@ -140,6 +127,7 @@ KCM.SimpleKCM {
             Layout.preferredWidth: Kirigami.Units.gridUnit * 14
         }
         QQC2.Label {
+            visible: page.mediaAvailable
             text: page.openPlayerNames ? i18n("Open now: %1", page.openPlayerNames) : i18n("No players open right now.")
             font: Kirigami.Theme.smallFont
             opacity: 0.7
