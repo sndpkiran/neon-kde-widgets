@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -511,13 +512,14 @@ PlasmoidItem {
             }
         }
         Canvas {
+            id: placeholder
             anchors.fill: parent
             visible: cover.status !== Image.Ready
             onWidthChanged: requestPaint()
             onVisibleChanged: requestPaint()
             Connections {
                 target: art
-                function onToneChanged() { requestPaint(); }
+                function onToneChanged() { placeholder.requestPaint(); }
             }
             onPaint: {
                 const ctx = getContext("2d");

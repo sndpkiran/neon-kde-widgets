@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.plasma.private.mpris as Mpris
 
@@ -40,7 +41,7 @@ Item {
     readonly property var openPlayerNames: {
         const names = [];
         for (let i = 0; i < playerList.count; i++) {
-            const e = playerList.objectAt(i);
+            const e = playerList.objectAt(i) as PlayerEntry;
             if (e && !e.isMultiplexer && e.identity && !names.includes(e.identity))
                 names.push(e.identity);
         }
@@ -56,14 +57,17 @@ Item {
     readonly property bool canSwitch: candidateCount > 1
     readonly property bool autoPlayer: lockedName === ""
 
+    component PlayerEntry: QtObject {
+        required property bool isMultiplexer
+        required property string identity
+        required property var desktopEntry
+        required property int playbackStatus
+    }
+
     Instantiator {
         id: playerList
         model: mpris
-        delegate: QtObject {
-            required property bool isMultiplexer
-            required property string identity
-            required property var desktopEntry
-            required property int playbackStatus
+        delegate: PlayerEntry {
             onPlaybackStatusChanged: source.updateSelection()
         }
         onObjectAdded: source.updateSelection()
@@ -96,7 +100,7 @@ Item {
     function candidates() {
         const out = [];
         for (let i = 0; i < playerList.count; i++) {
-            const e = playerList.objectAt(i);
+            const e = playerList.objectAt(i) as PlayerEntry;
             if (e && !e.isMultiplexer && !isIgnored(e))
                 out.push({ row: i, identity: e.identity, entry: e,
                            playing: e.playbackStatus === Mpris.PlaybackStatus.Playing });
@@ -118,7 +122,7 @@ Item {
         if (preferred)
             return preferred;
         for (let i = 0; i < playerList.count; i++) {
-            const e = playerList.objectAt(i);
+            const e = playerList.objectAt(i) as PlayerEntry;
             if (e && e.isMultiplexer) {
                 const recent = cands.find(c => c.identity === e.identity);
                 if (recent)
@@ -135,7 +139,7 @@ Item {
         let row = -1;
         if (!customSelection) {
             for (let i = 0; i < playerList.count; i++) {
-                const e = playerList.objectAt(i);
+                const e = playerList.objectAt(i) as PlayerEntry;
                 if (e && e.isMultiplexer) { row = i; break; }
             }
             noPlayerSelected = false;
