@@ -3,7 +3,6 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
-import org.kde.plasma.private.mpris as Mpris
 
 KCM.SimpleKCM {
     id: page
@@ -32,25 +31,13 @@ KCM.SimpleKCM {
     property var cfg_ignoredPlayersDefault
     property var cfg_preferredPlayerDefault
 
-    // Players open right now, listed under the name fields so users know what to type
-    Mpris.Mpris2Model { id: mpris }
-    Instantiator {
-        id: openPlayers
-        model: mpris
-        delegate: QtObject {
-            required property bool isMultiplexer
-            required property string identity
-        }
+    // Loaded, not imported: the private MPRIS module may be missing on other Plasma versions
+    Loader {
+        id: playerSource
+        source: "PlayerSource.qml"
     }
-    readonly property string openPlayerNames: {
-        const names = [];
-        for (let i = 0; i < openPlayers.count; i++) {
-            const e = openPlayers.objectAt(i);
-            if (e && !e.isMultiplexer && e.identity && !names.includes(e.identity))
-                names.push(e.identity);
-        }
-        return names.join(", ");
-    }
+    readonly property bool mediaAvailable: playerSource.status === Loader.Ready
+    readonly property string openPlayerNames: mediaAvailable ? playerSource.item.openPlayerNames.join(", ") : ""
     property var cfg_artAccentDefault
     property var cfg_artBackdropDefault
     property var cfg_showShuffleRepeatDefault
@@ -64,6 +51,16 @@ KCM.SimpleKCM {
             const d = page["cfg_" + k + "Default"];
             if (d !== undefined)
                 page["cfg_" + k] = d;
+        }
+    }
+
+    header: QQC2.Control {
+        visible: !page.mediaAvailable
+        padding: Kirigami.Units.largeSpacing
+        contentItem: Kirigami.InlineMessage {
+            visible: true
+            type: Kirigami.MessageType.Warning
+            text: i18n("Media controls aren't available on this version of Plasma.")
         }
     }
 
@@ -140,6 +137,7 @@ KCM.SimpleKCM {
             Layout.preferredWidth: Kirigami.Units.gridUnit * 14
         }
         QQC2.Label {
+            visible: page.mediaAvailable
             text: page.openPlayerNames ? i18n("Open now: %1", page.openPlayerNames) : i18n("No players open right now.")
             font: Kirigami.Theme.smallFont
             opacity: 0.7
@@ -147,17 +145,7 @@ KCM.SimpleKCM {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22
         }
         QQC2.Label {
-            text: i18n("Names are comma-separated and not case-sensitive. The preferred player is shown when it's playing or when nothing else is; ignored players are never shown.")
-            font: Kirigami.Theme.smallFont
-            opacity: 0.7
-            wrapMode: Text.WordWrap
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 22
-        }
-
-        Item { Kirigami.FormData.isSection: true }
-
-        QQC2.Label {
-            text: i18n("Shows whichever media player is active (Spotify, browsers, VLC, mpv…). Scroll over the widget to change volume; middle-click to play or pause; click the album art to bring the player's window to the front; drag along the progress bar to seek; click the track length to show the time left. With several players open, click the player name in the header to switch between them.")
+            text: i18n("Comma-separated, not case-sensitive.")
             font: Kirigami.Theme.smallFont
             opacity: 0.7
             wrapMode: Text.WordWrap

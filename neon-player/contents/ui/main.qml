@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -5,14 +6,10 @@ import QtQuick.Effects
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
-// Plasma's own MPRIS module (used by its Media Player widget). It's a private
-// module, so its API can change between Plasma versions.
-import org.kde.plasma.private.mpris as Mpris
 
 PlasmoidItem {
     id: root
 
-    // ---------- configuration ----------
     readonly property int artStyle: Plasmoid.configuration.artStyle     // 0 tint, 1 original, 2 hidden
     readonly property bool showAlbum: Plasmoid.configuration.showAlbum
     readonly property bool glitchOnChange: Plasmoid.configuration.glitchOnChange
@@ -26,11 +23,10 @@ PlasmoidItem {
     readonly property bool borderEnabled: Plasmoid.configuration.showBorder
     readonly property bool headerEnabled: Plasmoid.configuration.showHeader
     readonly property bool glowEnabled: Plasmoid.configuration.glow
-    readonly property real glowStrength: Plasmoid.configuration.glowStrength / 100   // 0..1
+    readonly property real glowStrength: Plasmoid.configuration.glowStrength / 100
     readonly property bool scanlinesEnabled: Plasmoid.configuration.scanlines
     readonly property bool sweepEnabled: Plasmoid.configuration.scanSweep
     readonly property color primary: Plasmoid.configuration.primaryColor
-    // Accent: the chosen color, or (optional) a neon color taken from the album art
     readonly property color baseAccent: Plasmoid.configuration.accentColor
     readonly property bool artAccentOn: Plasmoid.configuration.artAccent
     readonly property bool artBackdropOn: Plasmoid.configuration.artBackdrop
@@ -40,39 +36,42 @@ PlasmoidItem {
 
     readonly property bool inPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
                                  || Plasmoid.formFactor === PlasmaCore.Types.Vertical
-    // The full view is on screen: always on the desktop, only while the popup is open in a panel
     readonly property bool fullShown: !inPanel || expanded
 
-    // ---------- player ----------
-    // Mpris2Model lists an "automatic" entry (follows the active player) plus each
-    // open player. Which one is shown is decided below (ignore / prefer / switcher).
-    Mpris.Mpris2Model { id: mpris }
-    readonly property var player: noPlayerSelected ? null : mpris.currentPlayer
-    readonly property bool hasPlayer: !!player
-    readonly property bool playing: hasPlayer && player.playbackStatus === Mpris.PlaybackStatus.Playing
-    readonly property bool paused: hasPlayer && player.playbackStatus === Mpris.PlaybackStatus.Paused
-    readonly property string track: hasPlayer ? (player.track || "") : ""
-    readonly property string artist: hasPlayer ? (player.artist || "") : ""
-    readonly property string album: hasPlayer ? (player.album || "") : ""
-    readonly property string artUrl: hasPlayer ? (player.artUrl || "") : ""
-    readonly property string identity: hasPlayer ? (player.identity || "") : ""
-    // MPRIS times are in microseconds
-    readonly property real lengthUs: hasPlayer ? Math.max(0, player.length) : 0
-    readonly property real positionUs: hasPlayer ? Math.max(0, player.position) : 0
-    readonly property bool canSeek: hasPlayer && player.canSeek && lengthUs > 0
+    // Loaded, not imported: the private MPRIS module may be missing on other Plasma versions
+    Loader {
+        id: playerSource
+        source: "PlayerSource.qml"
+    }
+    readonly property var src: playerSource.status === Loader.Ready ? playerSource.item : null
+    readonly property bool mediaAvailable: !!src
+    Binding { target: root.src; when: root.mediaAvailable; property: "ignoreBrowsers"; value: root.ignoreBrowsers }
+    Binding { target: root.src; when: root.mediaAvailable; property: "ignoredNames"; value: root.ignoredNames }
+    Binding { target: root.src; when: root.mediaAvailable; property: "preferredName"; value: root.preferredName }
 
-    // Shuffle / repeat / volume: only offered when the player reports them
-    readonly property bool canShuffle: hasPlayer && player.canControl && player.shuffle !== Mpris.ShuffleStatus.Unknown
-    readonly property bool shuffleOn: hasPlayer && player.shuffle === Mpris.ShuffleStatus.On
-    readonly property bool canLoop: hasPlayer && player.canControl && player.loopStatus !== Mpris.LoopStatus.Unknown
-    readonly property int loopStatus: hasPlayer ? player.loopStatus : Mpris.LoopStatus.Unknown
-    readonly property real volume: hasPlayer ? player.volume : -1          // 0..1, -1 = not reported
-    readonly property bool hasVolume: hasPlayer && player.canControl && volume >= 0
+    readonly property bool hasPlayer: mediaAvailable && src.hasPlayer
+    readonly property bool playing: hasPlayer && src.playing
+    readonly property bool paused: hasPlayer && src.paused
+    readonly property string track: hasPlayer ? src.track : ""
+    readonly property string artist: hasPlayer ? src.artist : ""
+    readonly property string album: hasPlayer ? src.album : ""
+    readonly property string artUrl: hasPlayer ? src.artUrl : ""
+    readonly property string identity: hasPlayer ? src.identity : ""
+    readonly property real lengthUs: hasPlayer ? src.lengthUs : 0
+    readonly property real positionUs: hasPlayer ? src.positionUs : 0
+    readonly property bool canControl: hasPlayer && src.canControl
+    readonly property bool canGoNext: hasPlayer && src.canGoNext
+    readonly property bool canGoPrevious: hasPlayer && src.canGoPrevious
+    readonly property bool canRaise: hasPlayer && src.canRaise
+    readonly property bool canSeek: hasPlayer && src.canSeek
 
-    // ---------- accent from album art ----------
-    // A hidden copy of the cover feeds Kirigami's color extraction (the same tool
-    // Plasma's media widget uses). The most vivid color that covers a fair part of
-    // the cover is pushed to neon brightness; grey covers keep the chosen accent.
+    readonly property bool canShuffle: hasPlayer && src.canShuffle
+    readonly property bool shuffleOn: hasPlayer && src.shuffleOn
+    readonly property bool canLoop: hasPlayer && src.canLoop
+    readonly property string loopMode: hasPlayer ? src.loopMode : ""
+    readonly property real volume: hasPlayer ? src.volume : -1
+    readonly property bool hasVolume: hasPlayer && src.hasVolume
+
     Image {
         id: colorSource
         visible: false
@@ -97,188 +96,46 @@ PlasmoidItem {
             for (const e of artColors.palette) {
                 const c = e.color;
                 if (c.hslLightness < 0.12 || c.hslLightness > 0.92)
-                    continue;                                  // near black / white
+                    continue;
                 const score = c.hslSaturation * Math.sqrt(e.ratio);
                 if (score > bestScore) { best = c; bestScore = score; }
             }
             if (!best || best.hslSaturation < 0.25)
-                return null;                                   // greyscale cover
+                return null;
             return Qt.hsla(best.hslHue, Math.max(0.75, best.hslSaturation),
                            Math.min(0.65, Math.max(0.55, best.hslLightness)), 1);
         }
     }
 
-    // ---------- which player to show ----------
-    // Settings can ignore players (all web browsers, or by name) and prefer one.
-    // Order: the preferred player if it's playing, else any player that's playing,
-    // else the preferred player (paused), else the most recently active one.
-    // Clicking the player name in the header cycles AUTO -> each player -> AUTO.
     readonly property bool ignoreBrowsers: Plasmoid.configuration.ignoreBrowsers
     readonly property var ignoredNames: String(Plasmoid.configuration.ignoredPlayers || "")
                                             .split(",").map(n => n.trim().toLowerCase()).filter(n => n.length > 0)
     readonly property string preferredName: String(Plasmoid.configuration.preferredPlayer || "").trim().toLowerCase()
-    // With no rules and no manual pick, just use the model's own automatic entry
-    readonly property bool customSelection: ignoreBrowsers || ignoredNames.length > 0
-                                            || preferredName !== "" || lockedName !== ""
+    readonly property bool canSwitch: mediaAvailable && src.canSwitch
+    readonly property bool autoPlayer: !mediaAvailable || src.autoPlayer
+    function nextPlayer() { if (src) src.nextPlayer(); }
 
-    property string lockedName: ""          // identity picked with the switcher ("" = auto)
-    property bool noPlayerSelected: false   // every open player is ignored
-    property int candidateCount: 0          // players that aren't ignored
-
-    Instantiator {
-        id: playerList
-        model: mpris
-        delegate: QtObject {
-            required property bool isMultiplexer
-            required property string identity
-            required property var desktopEntry
-            required property int playbackStatus
-            onPlaybackStatusChanged: root.updateSelection()
-        }
-        onObjectAdded: root.updateSelection()
-        onObjectRemoved: root.updateSelection()
-    }
-    onCustomSelectionChanged: updateSelection()
-    onIgnoredNamesChanged: updateSelection()
-    onPreferredNameChanged: updateSelection()
-    onIgnoreBrowsersChanged: updateSelection()
-    // players can change state without the model telling us everything; re-check now and
-    // then (only needed when ignore/prefer rules or a manual pick are in effect)
-    Timer {
-        interval: 2000
-        repeat: true
-        running: root.customSelection
-        onTriggered: root.updateSelection()
-    }
-
-    function nameMatches(entry, name) {
-        const id = String(entry.identity || "").toLowerCase();
-        const de = String(entry.desktopEntry || "").toLowerCase();
-        return id === name || de === name || (name.length >= 3 && (id.includes(name) || de.includes(name)));
-    }
-    function isBrowser(entry) {
-        const t = (String(entry.identity || "") + " " + String(entry.desktopEntry || "")).toLowerCase();
-        return /firefox|chrom|brave|vivaldi|opera|msedge|microsoft edge|epiphany|falkon|librewolf|floorp|waterfox|\bzen\b|plasma-browser-integration/.test(t);
-    }
-    function isIgnored(entry) {
-        return (ignoreBrowsers && isBrowser(entry)) || ignoredNames.some(n => nameMatches(entry, n));
-    }
-    // Open players that aren't ignored, each with its row in the model
-    function candidates() {
-        const out = [];
-        for (let i = 0; i < playerList.count; i++) {
-            const e = playerList.objectAt(i);
-            if (e && !e.isMultiplexer && !isIgnored(e))
-                out.push({ row: i, identity: e.identity, entry: e,
-                           playing: e.playbackStatus === Mpris.PlaybackStatus.Playing });
-        }
-        return out;
-    }
-    function chooseCandidate(cands) {
-        if (lockedName !== "") {
-            const locked = cands.find(c => c.identity === lockedName);
-            if (locked)
-                return locked;
-        }
-        const preferred = preferredName ? cands.find(c => nameMatches(c.entry, preferredName)) : null;
-        if (preferred && preferred.playing)
-            return preferred;
-        const playing = cands.find(c => c.playing);
-        if (playing)
-            return playing;
-        if (preferred)
-            return preferred;
-        // most recently active: what the model's automatic entry is showing, if allowed
-        for (let i = 0; i < playerList.count; i++) {
-            const e = playerList.objectAt(i);
-            if (e && e.isMultiplexer) {
-                const recent = cands.find(c => c.identity === e.identity);
-                if (recent)
-                    return recent;
-            }
-        }
-        return cands.length ? cands[0] : null;
-    }
-    function updateSelection() {
-        const cands = candidates();
-        candidateCount = cands.length;
-        if (lockedName !== "" && !cands.some(c => c.identity === lockedName))
-            lockedName = "";                                   // locked player closed
-        let row = -1;
-        if (!customSelection) {
-            for (let i = 0; i < playerList.count; i++) {
-                const e = playerList.objectAt(i);
-                if (e && e.isMultiplexer) { row = i; break; }
-            }
-            noPlayerSelected = false;
-        } else {
-            const chosen = chooseCandidate(cands);
-            noPlayerSelected = !chosen;
-            row = chosen ? chosen.row : -1;
-        }
-        if (row >= 0 && mpris.currentIndex !== row)
-            mpris.currentIndex = row;
-    }
-
-    readonly property bool canSwitch: candidateCount > 1
-    readonly property bool autoPlayer: lockedName === ""
-    function nextPlayer() {
-        const names = [""].concat(candidates().map(c => c.identity));
-        lockedName = names[(names.indexOf(lockedName) + 1) % names.length];
-        updateSelection();
-    }
-
-    // The player only reports its position on changes, so ask for it while playing
-    // (and only while the progress bar is on screen)
+    // players only report their position on changes
     Timer {
         interval: 1000
         repeat: true
         running: root.playing && root.fullShown
         triggeredOnStart: true
-        onTriggered: if (root.player) root.player.updatePosition()
+        onTriggered: if (root.src) root.src.updatePosition()
     }
 
-    function togglePlay() { if (player && player.canControl) player.PlayPause(); }
-    function next() { if (player && player.canGoNext) player.Next(); }
-    function previous() { if (player && player.canGoPrevious) player.Previous(); }
-    function seekTo(fraction) {
-        if (!canSeek)
-            return;
-        player.position = Math.max(0, Math.min(1, fraction)) * lengthUs;
-        positionRefresh.restart();       // read back the new position right away
-    }
-    Timer {
-        id: positionRefresh
-        interval: 250
-        onTriggered: if (root.player) root.player.updatePosition()
-    }
+    function togglePlay() { if (src) src.togglePlay(); }
+    function next() { if (src) src.next(); }
+    function previous() { if (src) src.previous(); }
+    function seekTo(fraction) { if (src) src.seekTo(fraction); }
     function toggleRemaining() {
         Plasmoid.configuration.showRemaining = !showRemaining;
     }
-    function toggleShuffle() {
-        if (canShuffle)
-            player.shuffle = shuffleOn ? Mpris.ShuffleStatus.Off : Mpris.ShuffleStatus.On;
-    }
-    // off -> playlist -> track -> off
-    function cycleLoop() {
-        if (!canLoop)
-            return;
-        player.loopStatus = loopStatus === Mpris.LoopStatus.None ? Mpris.LoopStatus.Playlist
-                          : loopStatus === Mpris.LoopStatus.Playlist ? Mpris.LoopStatus.Track
-                          : Mpris.LoopStatus.None;
-    }
-    function setVolume(fraction) {
-        if (hasVolume)
-            player.volume = Math.max(0, Math.min(1, fraction));
-    }
-    function raisePlayer() {
-        if (player && player.canRaise)
-            player.Raise();
-    }
-    function changeVolume(up) {
-        if (player && player.canControl)
-            player.changeVolume(up ? 0.05 : -0.05, true);
-    }
+    function toggleShuffle() { if (src) src.toggleShuffle(); }
+    function cycleLoop() { if (src) src.cycleLoop(); }
+    function setVolume(fraction) { if (src) src.setVolume(fraction); }
+    function raisePlayer() { if (src) src.raise(); }
+    function changeVolume(up) { if (src) src.changeVolume(up); }
 
     function clock(us) {
         if (!(us > 0))
@@ -293,7 +150,6 @@ PlasmoidItem {
                + Math.round(c.b * 255) + "," + a + ")";
     }
 
-    // Shared blink phase (header light, paused state); only needed while the full view is shown
     property bool blink: false
     Timer {
         interval: 500
@@ -302,10 +158,9 @@ PlasmoidItem {
         onTriggered: root.blink = !root.blink
     }
 
-    // ---------- glitch burst on track change ----------
     property bool glitching: false
     property int glitchFrames: 0
-    property real glitchX: 0          // horizontal jitter, in units of u
+    property real glitchX: 0
     onTrackChanged: {
         if (glitchOnChange && track !== "") {
             glitchFrames = 7;
@@ -330,18 +185,14 @@ PlasmoidItem {
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground | PlasmaCore.Types.ConfigurableBackground
     preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
-    toolTipMainText: hasPlayer && track ? track : i18n("No media playing")
-    toolTipSubText: hasPlayer ? [artist, identity].filter(s => s).join("  ·  ") : ""
+    toolTipMainText: !mediaAvailable ? i18n("Media controls unavailable")
+                   : hasPlayer && track ? track : i18n("No media playing")
+    toolTipSubText: !mediaAvailable ? i18n("This version of Plasma doesn't have the media player module this widget needs.")
+                  : hasPlayer ? [artist, identity].filter(s => s).join("  ·  ") : ""
 
-    // Note: inline components can't see ids from this file (like `root`),
-    // so anything that depends on root is set where they're used.
+    // inline components can't see `root`, so root-dependent values are set where they're used
 
-    // One line of text that scrolls back and forth when it's too long to fit:
-    // pause at the start, scroll to the end, pause, slide back. It does this a
-    // couple of times after each new track, then rests at the start; while the
-    // pointer is over the widget it keeps going. (Scrolling redraws at full frame
-    // rate, so doing it non-stop would cost a few % CPU.)
-    // Optional chromatic-split glitch copy (used by the title on track change).
+    // scrolling non-stop would cost a few % CPU, so it only runs a few passes or while hovered
     component ScrollText: Item {
         id: st
         property string text
@@ -350,13 +201,13 @@ PlasmoidItem {
         property real pixelSize: 12
         property real letterSpacing: 0
         property color color: "cyan"
-        property real u: 8                    // scroll speed is ~2.5 units per second
-        property var resetKey                 // scroll restarts from the start when this changes
-        property bool hovered: false          // keep scrolling while the pointer is over the widget
-        property int repeats: 2               // passes after each new track
+        property real u: 8
+        property var resetKey
+        property bool hovered: false
+        property int repeats: 2
         property int passesLeft: 0
         property bool glitching: false
-        property real glitchX: 0              // in units of u
+        property real glitchX: 0
         property color glitchColor: "magenta"
 
         implicitHeight: label.implicitHeight
@@ -365,7 +216,6 @@ PlasmoidItem {
         readonly property real overflow: Math.max(0, label.implicitWidth - width)
         readonly property bool scrolls: overflow > 1 && visible
 
-        // Both texts move together, so the glitch copy follows the scroll
         Item {
             id: marquee
             width: label.implicitWidth
@@ -438,14 +288,14 @@ PlasmoidItem {
         property color tone: "cyan"
         property color primary: "cyan"
         property int style: 0
-        // Whole-pixel gaps and segments, so every gap renders the same width
+        // whole pixels, so every gap renders the same width
         readonly property int gap: Math.max(1, Math.round(u * 0.14))
         readonly property int pxW: Math.floor(width)
         readonly property int count: {
             const target = Math.max(8, Math.floor((pxW + gap) / (u * 0.6 + gap)));
             let best = target, bestLeft = Infinity;
             for (let c = Math.max(8, target - 2); c <= target + 2; ++c) {
-                const left = (pxW - gap * (c - 1)) % c;   // pixels that don't divide evenly
+                const left = (pxW - gap * (c - 1)) % c;
                 if (left < bestLeft) { best = c; bestLeft = left; }
             }
             return best;
@@ -524,12 +374,11 @@ PlasmoidItem {
         }
     }
 
-    // Transport button: a drawn glyph (prev / play / pause / next) in a HUD box
     component HudButton: Item {
         id: btn
         property string glyph: "play"
         property color tone: "cyan"
-        property bool highlighted: false        // main button: filled box
+        property bool highlighted: false
         signal clicked()
 
         opacity: enabled ? 1 : 0.3
@@ -559,12 +408,12 @@ PlasmoidItem {
                 const w = width, h = height;
                 ctx.fillStyle = "rgba(" + Math.round(btn.tone.r * 255) + "," + Math.round(btn.tone.g * 255) + ","
                                 + Math.round(btn.tone.b * 255) + ",1)";
-                const tri = (x0, x1) => {       // triangle pointing left->right from x0 to x1
+                const tri = (x0, x1) => {
                     ctx.beginPath();
                     ctx.moveTo(x0, 0); ctx.lineTo(x1, h / 2); ctx.lineTo(x0, h);
                     ctx.closePath(); ctx.fill();
                 };
-                const triBack = (x0, x1) => {   // triangle pointing right->left
+                const triBack = (x0, x1) => {
                     ctx.beginPath();
                     ctx.moveTo(x1, 0); ctx.lineTo(x0, h / 2); ctx.lineTo(x1, h);
                     ctx.closePath(); ctx.fill();
@@ -581,7 +430,6 @@ PlasmoidItem {
                     ctx.fillRect(w * 0.05, 0, w * 0.17, h);
                     triBack(w * 0.25, w);
                 } else if (btn.glyph === "shuffle") {
-                    // two crossing arrows
                     ctx.strokeStyle = ctx.fillStyle;
                     ctx.lineWidth = Math.max(1, w * 0.1);
                     ctx.beginPath();
@@ -594,7 +442,6 @@ PlasmoidItem {
                         ctx.closePath(); ctx.fill();
                     }
                 } else if (btn.glyph === "repeat" || btn.glyph === "repeat1") {
-                    // loop with an arrowhead; "1" inside for repeat-track
                     ctx.strokeStyle = ctx.fillStyle;
                     ctx.lineWidth = Math.max(1, w * 0.1);
                     ctx.beginPath();
@@ -622,8 +469,6 @@ PlasmoidItem {
         }
     }
 
-    // Album art, or a drawn disc when the player gives none. Tinted to the neon
-    // color in the "Neon tint" style.
     component AlbumArt: Item {
         id: art
         property string source
@@ -659,8 +504,7 @@ PlasmoidItem {
             sourceSize.height: height * 2
             visible: status === Image.Ready
             layer.enabled: art.tinted
-            // Full colorization already makes it a single-color image; don't also set
-            // saturation to -1: that's applied after the tint and turns it grey again.
+            // saturation -1 would apply after the tint and turn it grey
             layer.effect: MultiEffect {
                 colorization: 1.0
                 colorizationColor: art.tone
@@ -668,13 +512,14 @@ PlasmoidItem {
             }
         }
         Canvas {
+            id: placeholder
             anchors.fill: parent
             visible: cover.status !== Image.Ready
             onWidthChanged: requestPaint()
             onVisibleChanged: requestPaint()
             Connections {
                 target: art
-                function onToneChanged() { requestPaint(); }
+                function onToneChanged() { placeholder.requestPaint(); }
             }
             onPaint: {
                 const ctx = getContext("2d");
@@ -697,7 +542,6 @@ PlasmoidItem {
         }
     }
 
-    // ================= panel view =================
     compactRepresentation: MouseArea {
         id: compact
         readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
@@ -751,16 +595,9 @@ PlasmoidItem {
         }
     }
 
-    // ================= desktop / popup view =================
     fullRepresentation: Item {
         id: full
 
-        // ---- size tiers ----
-        //   tiny - title, artist, thin progress line, buttons (no header, art or volume)
-        //   full - header, art + text side by side, progress, buttons, volume
-        //   tall - big album art on top, everything else stacked under it
-        //   wide - one strip: art | track info + progress | buttons + volume
-        // Each tier sizes everything in units of u so it always fits the widget.
         readonly property real gu: Kirigami.Units.gridUnit
         readonly property string tier: {
             const w = width, h = height;
@@ -774,7 +611,6 @@ PlasmoidItem {
         readonly property bool wide: tier === "wide"
         readonly property bool tall: tier === "tall"
         readonly property bool showArt: !tiny && root.artStyle !== 2
-        // a very short strip drops the header to make room
         readonly property bool showHeaderNow: !tiny && root.headerEnabled && !(wide && height < gu * 6)
 
         FontMetrics {
@@ -785,7 +621,6 @@ PlasmoidItem {
         }
         readonly property real lineF: Math.max(1, fm.height / 100)
 
-        // Heights and widths in units of u
         readonly property real gapU: 0.6
         readonly property real chromeU: tiny ? (0.4 + 0.25 + 0.4) * 2 : (0.4 + 0.5 + 0.9) * 2
         readonly property real headerU: showHeaderNow ? 0.85 * lineF + 1.15 : 0
@@ -795,10 +630,8 @@ PlasmoidItem {
         readonly property bool showVolumeNow: !tiny && root.showVolume && root.hasVolume
         readonly property bool showShuffleRepeatNow: !tiny && root.showShuffleRepeat
         readonly property real volumeU: showVolumeNow ? Math.max(0.45, 0.65 * lineF) + gapU : 0
-        readonly property real smallArtU: 5                         // full tier
-        // tall tier: content as wide as the button row (or 12 units), art fills that width
+        readonly property real smallArtU: 5
         readonly property real tallArtU: Math.max(12, transportWidthU)
-        // wide tier: one row as tall as the taller of (info + volume) and (buttons + progress)
         readonly property real wideRowU: Math.max(textU + volumeU, controlsU + gapU + progressU, 4.5)
         readonly property real transportWidthU: (showShuffleRepeatNow ? 2 * controlsU + 2 * 0.8 : 0)
                                                 + (1.3 + 1.8 + 1.3) * controlsU + 2 * 0.8
@@ -818,29 +651,24 @@ PlasmoidItem {
         function textSize(k) { return u * k; }
 
         Layout.preferredWidth: gu * 20
-        // a new widget starts in the full layout, 20 grid units wide
         Layout.preferredHeight: Math.ceil(
             (chromeU + headerU + Math.max(showArt ? smallArtU : 0, textU) + gapU + progressU + gapU + controlsU + volumeU + gapU)
             * 1.02 * gu * 20 / 22)
         Layout.minimumWidth: gu * 8
         Layout.minimumHeight: gu * 4
 
-        // long titles keep scrolling while the pointer is over the widget
         readonly property bool hovered: hover.hovered
         HoverHandler { id: hover }
 
-        // Scroll anywhere on the widget to change the player's volume
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => root.changeVolume(event.angleDelta.y > 0)
         }
-        // Middle-click anywhere to play/pause
         TapHandler {
             acceptedButtons: Qt.MiddleButton
             onTapped: root.togglePlay()
         }
 
-        // Holo: dark backdrop that fades to transparent at the edges
         Item {
             id: fadeSource
             anchors.fill: frame
@@ -876,7 +704,6 @@ PlasmoidItem {
             layer.samples: 4
 
             ShapePath {
-                // no outline when the border is off; the background shape stays
                 strokeColor: root.borderEnabled ? root.withAlpha(root.primary, 0.6) : "transparent"
                 strokeWidth: Math.max(1, full.u * 0.08)
                 fillColor: Qt.rgba(0.02, 0.02, 0.07, root.backgroundAlpha)
@@ -943,7 +770,6 @@ PlasmoidItem {
             color: root.primary
         }
 
-        // Blurred album art behind the content, fading out toward the edges
         Item {
             id: backdrop
             anchors.fill: frame
@@ -960,7 +786,6 @@ PlasmoidItem {
                 asynchronous: true
                 visible: false
             }
-            // soft-edged mask: opaque in the middle, transparent at the edges
             Canvas {
                 id: backdropMask
                 anchors.fill: parent
@@ -1004,8 +829,7 @@ PlasmoidItem {
             }
         }
 
-        // Slow sweeping scan band. Moved by a ~15 fps timer instead of an animation:
-        // it's slow enough to look the same, and costs a quarter of the redraws.
+        // a ~15 fps timer instead of an animation: looks the same, a quarter of the redraws
         Timer {
             interval: 66
             repeat: true
@@ -1037,7 +861,6 @@ PlasmoidItem {
             }
         }
 
-        // Neon glow and Holo shadow, drawn under the content
         NeonGlow {
             anchors.fill: contentLayer
             source: contentLayer
@@ -1052,7 +875,6 @@ PlasmoidItem {
             anchors.fill: frame
             anchors.margins: Math.round(full.u * (full.tier === "tiny" ? 0.25 : 0.5))
 
-            // ---- sections (defined once, placed by the layouts below) ----
             Component {
                 id: headerComp
                 ColumnLayout {
@@ -1077,8 +899,6 @@ PlasmoidItem {
                             color: root.primary
                             opacity: 0.8
                         }
-                        // Player name. With several players open it's also the switcher:
-                        // click to cycle AUTO -> each player -> AUTO.
                         Text {
                             text: !root.hasPlayer ? "OFFLINE"
                                 : root.paused ? (root.blink ? "PAUSED" : "")
@@ -1125,7 +945,7 @@ PlasmoidItem {
                     Text {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
-                        text: "NO SIGNAL"
+                        text: root.mediaAvailable ? "NO SIGNAL" : "UNAVAILABLE"
                         font.family: root.fontFamily
                         font.bold: true
                         font.letterSpacing: full.u * 0.15
@@ -1136,7 +956,8 @@ PlasmoidItem {
                     Text {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
-                        text: "// NO MEDIA PLAYER"
+                        text: root.mediaAvailable ? "// NO MEDIA PLAYER" : "// NOT SUPPORTED ON THIS PLASMA"
+                        wrapMode: root.mediaAvailable ? Text.NoWrap : Text.WordWrap
                         font.family: root.fontFamily
                         font.pixelSize: full.textSize(0.75)
                         color: root.withAlpha(root.primary, 0.8)
@@ -1144,7 +965,6 @@ PlasmoidItem {
                     Item { Layout.fillHeight: true }
                 }
             }
-            // album art (click to bring the player's window to the front)
             Component {
                 id: artComp
                 AlbumArt {
@@ -1152,18 +972,15 @@ PlasmoidItem {
                         tinted: root.artStyle === 0
                         tone: root.primary
                         u: full.u
-                        clickable: root.hasPlayer && root.player.canRaise
+                        clickable: root.canRaise
                         onClicked: root.raisePlayer()
                     }
             }
-            // title, artist, album
             Component {
                 id: infoComp
                     ColumnLayout {
                         spacing: 0
 
-                        // Title and artist scroll when they're too long to fit, and restart
-                        // together on each new track. The title glitches on track change.
                         ScrollText {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
@@ -1205,15 +1022,12 @@ PlasmoidItem {
                         }
                     }
             }
-            // progress: click or drag to seek (with a time preview); click the
-            // track length to switch to time left
             Component {
                 id: progressComp
                 ColumnLayout {
                     id: prog
                     spacing: full.u * 0.25
 
-                    // while dragging, the bar shows where you'll land; the seek happens on release
                     property bool dragging: false
                     property real dragFraction: 0
                     readonly property real liveFraction: root.lengthUs > 0 ? root.positionUs / root.lengthUs : 0
@@ -1232,7 +1046,7 @@ PlasmoidItem {
                         MouseArea {
                             id: seekArea
                             anchors.fill: parent
-                            anchors.topMargin: -full.u * 0.3       // easier to hit
+                            anchors.topMargin: -full.u * 0.3
                             anchors.bottomMargin: -full.u * 0.3
                             enabled: root.canSeek
                             hoverEnabled: true
@@ -1254,7 +1068,6 @@ PlasmoidItem {
                             onCanceled: prog.dragging = false
                         }
 
-                        // floating time label: where you'll land (dragging) or what's under the pointer
                         Rectangle {
                             id: preview
                             readonly property real at: prog.dragging ? prog.dragFraction
@@ -1290,7 +1103,6 @@ PlasmoidItem {
                             font.pixelSize: full.textSize(0.7)
                             color: prog.dragging ? root.accent : root.withAlpha(root.primary, 0.85)
                         }
-                        // track length, or time left; click to switch
                         Text {
                             readonly property real shownPos: prog.dragging ? prog.dragFraction * root.lengthUs : root.positionUs
                             text: root.lengthUs <= 0 ? "--:--"
@@ -1313,7 +1125,6 @@ PlasmoidItem {
                     }
                 }
             }
-            // transport: [shuffle] prev play next [repeat]
             Component {
                 id: transportComp
                 RowLayout {
@@ -1334,7 +1145,7 @@ PlasmoidItem {
                         Layout.preferredHeight: full.u * full.controlsU
                         glyph: "prev"
                         tone: root.primary
-                        enabled: root.hasPlayer && root.player.canGoPrevious
+                        enabled: root.canGoPrevious
                         onClicked: root.previous()
                     }
                     HudButton {
@@ -1343,7 +1154,7 @@ PlasmoidItem {
                         glyph: root.playing ? "pause" : "play"
                         tone: root.accent
                         highlighted: true
-                        enabled: root.hasPlayer && root.player.canControl
+                        enabled: root.canControl
                         onClicked: root.togglePlay()
                     }
                     HudButton {
@@ -1351,24 +1162,22 @@ PlasmoidItem {
                         Layout.preferredHeight: full.u * full.controlsU
                         glyph: "next"
                         tone: root.primary
-                        enabled: root.hasPlayer && root.player.canGoNext
+                        enabled: root.canGoNext
                         onClicked: root.next()
                     }
                     HudButton {
                         visible: full.showShuffleRepeatNow && root.canLoop
-                        readonly property bool on: root.loopStatus === Mpris.LoopStatus.Playlist
-                                                   || root.loopStatus === Mpris.LoopStatus.Track
+                        readonly property bool on: root.loopMode === "playlist" || root.loopMode === "track"
                         Layout.preferredWidth: full.u * full.controlsU
                         Layout.preferredHeight: full.u * full.controlsU * 0.8
                         Layout.alignment: Qt.AlignVCenter
-                        glyph: root.loopStatus === Mpris.LoopStatus.Track ? "repeat1" : "repeat"
+                        glyph: root.loopMode === "track" ? "repeat1" : "repeat"
                         tone: on ? root.accent : root.withAlpha(root.primary, 0.55)
                         highlighted: on
                         onClicked: root.cycleLoop()
                     }
                 }
             }
-            // volume (click or drag to set; scrolling also works)
             Component {
                 id: volumeComp
                 RowLayout {
@@ -1392,7 +1201,7 @@ PlasmoidItem {
 
                         MouseArea {
                             anchors.fill: parent
-                            anchors.topMargin: -full.u * 0.3        // easier to hit
+                            anchors.topMargin: -full.u * 0.3
                             anchors.bottomMargin: -full.u * 0.3
                             cursorShape: Qt.PointingHandCursor
                             onPressed: mouse => root.setVolume(mouse.x / width)
@@ -1411,7 +1220,6 @@ PlasmoidItem {
                 }
             }
 
-            // ================= stacked layout: tiny / full / tall =================
             ColumnLayout {
                 id: content
                 visible: !full.wide
@@ -1432,7 +1240,6 @@ PlasmoidItem {
                     visible: active
                     sourceComponent: idleComp
                 }
-                // tall: big art on top
                 Loader {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredWidth: full.u * full.tallArtU
@@ -1441,7 +1248,6 @@ PlasmoidItem {
                     visible: active
                     sourceComponent: artComp
                 }
-                // full: small art beside the text; tiny / tall: text only
                 RowLayout {
                     visible: root.hasPlayer
                     Layout.fillWidth: true
@@ -1480,11 +1286,9 @@ PlasmoidItem {
                     visible: active
                     sourceComponent: volumeComp
                 }
-                // Absorb extra height so rows stay packed at the top
                 Item { Layout.fillHeight: true; visible: root.hasPlayer }
             }
 
-            // ================= wide layout: art | info + volume | buttons + progress =================
             ColumnLayout {
                 visible: full.wide
                 anchors.fill: parent
@@ -1536,7 +1340,6 @@ PlasmoidItem {
                             sourceComponent: volumeComp
                         }
                     }
-                    // buttons + progress: as wide as the buttons, so the title gets the rest
                     ColumnLayout {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: full.u * full.transportWidthU
